@@ -1,0 +1,1 @@
+Open index.html in a browser to play. Offline HTML5 game. Not an APK.

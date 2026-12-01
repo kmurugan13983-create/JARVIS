@@ -73,7 +73,7 @@ jobs:
           for key, value in settings.items():
               if key not in found:
                   result.append(f"{key} = {value}")
-          p.write_text("\\n".join(result) + "\\n")
+          p.write_text("\n".join(result) + "\n")
           print("P4A pip compatibility fix applied")
           P4A_PY
 

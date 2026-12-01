@@ -1,4 +1,5 @@
 [app]
+p4a.branch = develop
 title = JARVIS
 package.name = jarvis
 package.domain = org.jarvis

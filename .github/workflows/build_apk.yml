@@ -50,6 +50,33 @@ jobs:
           open(p, "w", encoding="utf-8").write(txt)
           SPEC_PY
 
+      - name: Pin python-for-android pip fix
+        run: |
+          python3 - <<'P4A_PY'
+          from pathlib import Path
+          p = Path("buildozer.spec")
+          lines = p.read_text().splitlines()
+          settings = {
+              "p4a.branch": "develop",
+              "p4a.commit": "e772ad93f20a61c0bbe1cf8955e073cfb41062e1",
+          }
+          result = []
+          found = set()
+          for line in lines:
+              key = line.split("=", 1)[0].strip() if "=" in line and not line.lstrip().startswith("#") else ""
+              if key in settings:
+                  if key not in found:
+                      result.append(f"{key} = {settings[key]}")
+                      found.add(key)
+              else:
+                  result.append(line)
+          for key, value in settings.items():
+              if key not in found:
+                  result.append(f"{key} = {value}")
+          p.write_text("\\n".join(result) + "\\n")
+          print("P4A pip compatibility fix applied")
+          P4A_PY
+
       - name: Patch Python grp for Android
         run: |
           set -euo pipefail

@@ -58,7 +58,7 @@ jobs:
           lines = p.read_text().splitlines()
           settings = {
               "p4a.branch": "develop",
-              "p4a.commit": "e772ad93f20a61c0bbe1cf8955e073cfb41062e1",
+              "p4a.commit": "d2ee8c54d9d42375a95f18159e950a119671cf63",
           }
           result = []
           found = set()

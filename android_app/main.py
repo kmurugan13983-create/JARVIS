@@ -238,6 +238,8 @@ class JarvisAndroidApp(App):
 
     def ask_jarvis(self, question):
         try:
+            os.environ["JARVIS_DATA_DIR"] = self.user_data_dir
+            os.makedirs(self.user_data_dir, exist_ok=True)
             from jarvis import chat
             answer = str(chat(question))
         except Exception as exc:

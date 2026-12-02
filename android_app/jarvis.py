@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from getpass import getpass
 
-ROOT = Path.home() / ".config/jarvis"
+ROOT = Path(os.environ.get("JARVIS_DATA_DIR", str(Path.home() / ".config" / "jarvis")))
 CONFIG = ROOT / "config.json"
 MEMORY = ROOT / "memory.json"
 GEMINI_KEY = ROOT / "gemini_key"

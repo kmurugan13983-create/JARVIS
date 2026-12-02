@@ -5,7 +5,6 @@ package.name = jarvis
 package.domain = org.jarvis
 source.dir = android_app
 source.include_exts = py,png,jpg,kv,atlas,json,sh
-entrypoint = jarvis.py
 version = 1.0.0
 requirements = python3==3.11.0,kivy,hostpython3==3.11.0
 orientation = portrait

@@ -143,7 +143,7 @@ jobs:
           old = "latest_v_build_tools = sorted(available_v_build_tools)[-1]"
           new = '''latest_v_build_tools = sorted(
                       v for v in available_v_build_tools
-                      if not any(tag in v.lower() for tag in ("rc", "preview", "alpha", "beta"))
+                      if not any(tag in str(v).lower() for tag in ("rc", "preview", "alpha", "beta"))
                   )[-1]'''
           if old not in s:
               raise SystemExit("Buildozer SDK selection pattern not found")

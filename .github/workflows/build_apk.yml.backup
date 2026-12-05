@@ -1,0 +1,81 @@
+name: Build APK
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install system dependencies for Buildozer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip openjdk-17-jdk autoconf libtool libltdl-dev pkg-config \
+            zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev
+
+      - name: Install Buildozer and Cython
+        run: |
+          python -m pip install "pip==24.3.1"
+          pip install buildozer cython==0.29.36 virtualenv "setuptools<81" wheel
+
+      - name: Ensure buildozer.spec exists and accept SDK licenses
+        run: |
+          if [ ! -f buildozer.spec ]; then
+            buildozer init
+          fi
+          python3 - <<'SPEC_PY'
+          p = "buildozer.spec"
+          txt = open(p, encoding="utf-8", errors="replace").read()
+          if "android.accept_sdk_license" in txt:
+              lines = []
+              for ln in txt.splitlines():
+                  if ln.strip().startswith("android.accept_sdk_license"):
+                      lines.append("android.accept_sdk_license = True")
+                  else:
+                      lines.append(ln)
+              txt = "\n".join(lines) + "\n"
+          else:
+              txt += "\nandroid.accept_sdk_license = True\n"
+          open(p, "w", encoding="utf-8").write(txt)
+          SPEC_PY
+
+      - name: Patch Python grp module for Android
+        run: |
+          python3 - <<'PATCH_PY'
+          from pathlib import Path
+          import urllib.request
+          import tarfile
+          import io
+
+          url = "https://www.python.org/ftp/python/3.11.0/Python-3.11.0.tgz"
+          data = urllib.request.urlopen(url).read()
+          with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
+              member = tar.getmember("Python-3.11.0/Modules/grpmodule.c")
+              source = tar.extractfile(member).read().decode()
+          source = source.replace("#ifdef HAVE_GETGRNAM_R", "#if defined(HAVE_GETGRNAM_R) && !defined(__ANDROID__)")
+          source = source.replace("#ifdef HAVE_GETGRENT", "#if defined(HAVE_GETGRENT) && !defined(__ANDROID__)")
+          Path("grp_android_patch.txt").write_text(source)
+          print("Android grp compatibility patch prepared")
+          PATCH_PY
+
+      - name: Build Android APK
+        env:
+          YES: "1"
+        run: |
+          yes | buildozer android debug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-apk
+          path: bin/*.apk
+          if-no-files-found: error

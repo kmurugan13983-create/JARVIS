@@ -1,0 +1,30 @@
+[
+  {
+    "name": "அரிசி (Rice)",
+    "qty": 10.0,
+    "min_qty": 3.0,
+    "unit": "kg",
+    "auto_reorder": true
+  },
+  {
+    "name": "பால் (Milk)",
+    "qty": 2.0,
+    "min_qty": 1.0,
+    "unit": "L",
+    "auto_reorder": true
+  },
+  {
+    "name": "பருப்பு (Dal)",
+    "qty": 2.0,
+    "min_qty": 0.5,
+    "unit": "kg",
+    "auto_reorder": true
+  },
+  {
+    "name": "சமையல் எண்ணெய் (Cooking Oil)",
+    "qty": 1.5,
+    "min_qty": 0.5,
+    "unit": "L",
+    "auto_reorder": true
+  }
+]

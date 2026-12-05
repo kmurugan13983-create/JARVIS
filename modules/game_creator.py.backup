@@ -1,0 +1,60 @@
+
+from pathlib import Path
+import zipfile
+import re
+import html
+
+def game_creator():
+    print("\nJARVIS AUTO GAME CREATOR")
+    title = input("Game name: ").strip()
+    if not title:
+        print("Game name required.")
+        return
+
+    safe = re.sub(r"[^a-zA-Z0-9_-]+", "_", title).strip("_") or "MyGame"
+    folder = Path.home() / "JARVIS" / "Games" / safe
+    folder.mkdir(parents=True, exist_ok=True)
+
+    page = r'''<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>GAME_TITLE</title>
+<style>
+body{background:#101827;color:white;text-align:center;font-family:Arial}
+canvas{width:95%;max-width:600px;background:#203c55;border:2px solid cyan;touch-action:none}
+button{padding:15px;margin:8px;font-size:20px}
+</style></head><body>
+<h2>GAME_TITLE</h2><p>Collect stars. Avoid red enemies!</p>
+<canvas id="c" width="400" height="600"></canvas><br>
+<button id="l">LEFT</button><button onclick="start()">START</button><button id="r">RIGHT</button>
+<p id="score">Score: 0</p>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d');
+let px=175,items=[],score=0,run=false,L=false,R=false;
+function start(){px=175;items=[];score=0;run=true;document.getElementById('score').textContent='Score: 0'}
+function hold(id,side){let b=document.getElementById(id);b.onpointerdown=e=>{e.preventDefault();if(side==='L')L=true;else R=true};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>{L=false;R=false}}
+hold('l','L');hold('r','R');
+function draw(){
+g.clearRect(0,0,400,600);g.fillStyle='#203c55';g.fillRect(0,0,400,600);
+if(run){
+if(L)px-=5;if(R)px+=5;px=Math.max(0,Math.min(350,px));
+if(Math.random()<.04)items.push({x:Math.random()*380,y:0,bad:Math.random()<.3});
+for(let i=items.length-1;i>=0;i--){let a=items[i];a.y+=3;
+g.fillStyle=a.bad?'red':'gold';g.beginPath();g.arc(a.x,a.y,13,0,7);g.fill();
+if(a.y>520&&a.y<575&&a.x>px-15&&a.x<px+65){if(a.bad){run=false;g.fillStyle='white';g.font='35px Arial';g.fillText('GAME OVER',100,300)}else{score++;document.getElementById('score').textContent='Score: '+score}items.splice(i,1)}
+else if(a.y>620)items.splice(i,1)}
+g.fillStyle='#42e6a0';g.fillRect(px,530,50,45);
+}else{g.fillStyle='white';g.font='24px Arial';g.fillText('Press START',130,300)}
+requestAnimationFrame(draw)}
+draw();
+</script></body></html>'''
+    page = page.replace("GAME_TITLE", html.escape(title))
+    (folder / "index.html").write_text(page, encoding="utf-8")
+    (folder / "README.txt").write_text("Open index.html in a browser to play. Offline HTML5 game. Not an APK.", encoding="utf-8")
+    archive = folder.parent / (safe + ".zip")
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in folder.iterdir():
+            z.write(f, safe + "/" + f.name)
+    print("GAME CREATED:", folder)
+    print("GAME ZIP:", archive)
+    print("APK: Not built; Android build tools are required.")

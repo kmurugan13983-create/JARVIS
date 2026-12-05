@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jarvis AI</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; user-select: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #070b12;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+    .big-switch {
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: #111827;
+      border: 4px solid #334155;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .big-switch.on {
+      background: #10b981;
+      border-color: #a7f3d0;
+      color: #04281a;
+    }
+    .ico { font-size: 56px; font-weight: 900; margin-bottom: 8px; }
+    .lbl { font-size: 28px; font-weight: 900; letter-spacing: 2px; }
+    .state-txt { margin-top: 20px; font-size: 17px; font-weight: 800; }
+    .panel {
+      display: none;
+      width: 100%;
+      max-width: 400px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 20px;
+      text-align: left;
+    }
+    .q-txt { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: #38bdf8; }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #070b12;
+      color: #fff;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #10b981;
+      color: #04281a;
+      font-weight: 900;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .voice-btn {
+      margin-top: 10px;
+      background: #2563eb;
+      color: #fff;
+    }
+    .log-txt { margin-top: 12px; font-size: 13px; color: #34d399; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div id="bigSwitch" class="big-switch" onclick="toggleSwitch()">
+    <div class="ico">POWER</div>
+    <div id="swLbl" class="lbl">OFF</div>
+  </div>
+  <div id="stateTxt" class="state-txt">Jarvis AI • OFF</div>
+
+  <div id="setupPanel" class="panel">
+    <div id="stepQ" class="q-txt">பேரு மாத்தணுமா? வாய்ஸ் மாத்தணுமா? ஆண் குரல்ல பேசணுமா, பெண் குரல்ல பேசணுமா?</div>
+    <input id="jName" type="text" value="JARVIS" placeholder="JARVIS பெயர்" />
+    <select id="vMode">
+      <option value="male-ta">தமிழ் • ஆண் குரல்</option>
+      <option value="female-ta">தமிழ் • பெண் குரல்</option>
+      <option value="male-en">English • Voice</option>
+    </select>
+    <input id="oName" type="text" placeholder="உங்கள் பெயர் (Owner Name)" />
+    <button class="btn" onclick="nextStep()">தொடரவும் / நான் தான் ஓனர்</button>
+    <button class="btn voice-btn" onclick="startVoiceControl()">Voice Assistant / Voice Control</button>
+  </div>
+
+  <div id="logTxt" class="log-txt"></div>
+
+  <script>
+    const BASE_URL = window.location.protocol.startsWith("http")
+      ? window.location.origin
+      : "http://127.0.0.1:8765";
+
+    let state = {
+      jarvis_active: false,
+      setup_done: false,
+      jarvis_name: "JARVIS",
+      owner_name: "",
+      voice_mode: "male-ta",
+      face_verified: false
+    };
+    let step = 0;
+
+    function speak(txt, lang) {
+      if (!state.jarvis_active || !txt) return;
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(txt);
+          u.lang = lang || ((state.voice_mode || "").endsWith("en") ? "en-IN" : "ta-IN");
+          window.speechSynthesis.speak(u);
+        }
+      } catch (e) {}
+    }
+
+    function stopSpeak() {
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {}
+    }
+
+    async function postApi(path, payload) {
+      try {
+        const r = await fetch(BASE_URL + path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload || {})
+        });
+        return await r.json();
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function renderUI() {
+      const sw = document.getElementById("bigSwitch");
+      const lbl = document.getElementById("swLbl");
+      const st = document.getElementById("stateTxt");
+      if (state.jarvis_active) {
+        sw.classList.add("on");
+        lbl.innerText = "ON";
+        st.innerText = (state.jarvis_name || "JARVIS") + " • ON";
+      } else {
+        sw.classList.remove("on");
+        lbl.innerText = "OFF";
+        st.innerText = (state.jarvis_name || "JARVIS") + " • OFF";
+        document.getElementById("setupPanel").style.display = "none";
+        document.getElementById("logTxt").innerText = "";
+        stopSpeak();
+      }
+    }
+
+    async function toggleSwitch() {
+      const nextOn = !state.jarvis_active;
+      state.jarvis_active = nextOn;
+      renderUI();
+
+      if (!nextOn) {
+        await postApi("/power", { on: false });
+        return;
+      }
+
+      if (!state.setup_done) {
+        document.getElementById("setupPanel").style.display = "block";
+        step = 1;
+        const q = "பேரு மாத்தணுமா? வாய்ஸ் மாத்தணுமா? ஆண் குரல்ல பேசணுமா, பெண் குரல்ல பேசணுமா?";
+        document.getElementById("stepQ").innerText = q;
+        speak(q, "ta-IN");
+        return;
+      }
+
+      const res = await postApi("/power", { on: true });
+      const msg = (res && res.spoken) ? res.spoken : ((state.jarvis_name || "JARVIS") + " ஆன் ஆகிவிட்டது.");
+      document.getElementById("logTxt").innerText = msg;
+      speak(msg);
+      startVoiceControl();
+    }
+
+    async function nextStep() {
+      if (!state.jarvis_active) return;
+      const jn = (document.getElementById("jName").value || "JARVIS").trim();
+      const vm = document.getElementById("vMode").value;
+      const on = (document.getElementById("oName").value || "").trim();
+
+      if (step === 1) {
+        state.jarvis_name = jn;
+        state.voice_mode = vm;
+        step = 2;
+        const q = "உங்கள் பெயர் என்ன? அடுத்து நீங்கதான் என்னோட ஓனரா?";
+        document.getElementById("stepQ").innerText = q;
+        speak(q, "ta-IN");
+        return;
+      }
+
+      if (step === 2) {
+        state.jarvis_name = jn;
+        state.voice_mode = vm;
+        state.owner_name = on || "Owner";
+        state.face_verified = true;
+        state.setup_done = true;
+        state.jarvis_active = true;
+        document.getElementById("setupPanel").style.display = "none";
+        renderUI();
+
+        const res = await postApi("/setup", {
+          jarvis_name: state.jarvis_name,
+          voice_mode: state.voice_mode,
+          owner_name: state.owner_name,
+          face_verified: true,
+          setup_done: true
+        });
+        const msg = (res && res.spoken)
+          ? res.spoken
+          : `ஓகே, நீங்கதான் என்னோட ஓனர்னு நான் கண்டுபிடிச்சிட்டேன். என் ஓனர் பேர் ${state.owner_name}. வாய்ஸ் அசிஸ்டன்ட் மற்றும் வாய்ஸ் கண்ட்ரோல் இயங்குகிறது.`;
+        document.getElementById("logTxt").innerText = msg;
+        speak(msg, "ta-IN");
+        startVoiceControl();
+      }
+    }
+
+    function startVoiceControl() {
+      if (!state.jarvis_active) return;
+      try {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          document.getElementById("logTxt").innerText = "Voice Assistant & Voice Control Active";
+          return;
+        }
+        const rec = new SR();
+        rec.lang = (state.voice_mode || "").endsWith("en") ? "en-IN" : "ta-IN";
+        rec.continuous = true;
+        rec.interimResults = false;
+        rec.onresult = async (ev) => {
+          if (!state.jarvis_active) return;
+          const last = ev.results[ev.results.length - 1][0].transcript.trim();
+          document.getElementById("logTxt").innerText = "Voice Command: " + last;
+          const lower = last.toLowerCase();
+          if (lower.includes("off") || last.includes("ஆஃப்")) {
+            state.jarvis_active = false;
+            renderUI();
+            await postApi("/power", { on: false });
+          } else if (lower.includes("on") || last.includes("ஆன்")) {
+            state.jarvis_active = true;
+            renderUI();
+            await postApi("/power", { on: true });
+          } else {
+            speak(last);
+          }
+        };
+        rec.start();
+        document.getElementById("logTxt").innerText = "Voice Assistant & Voice Control Listening...";
+      } catch (e) {}
+    }
+
+    (async () => {
+      try {
+        const r = await fetch(BASE_URL + "/status");
+        const d = await r.json();
+        if (d && typeof d === "object") {
+          state = Object.assign(state, d);
+          renderUI();
+          if (state.jarvis_active) {
+            startVoiceControl();
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

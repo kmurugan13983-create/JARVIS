@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JARVIS AI</title>
+  <meta name="theme-color" content="#070b12" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; user-select: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #132238 0%, #070b12 75%);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+    .store-banner {
+      width: 100%;
+      max-width: 420px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .store-left { text-align: left; }
+    .store-title { font-size: 15px; font-weight: 800; color: #38bdf8; }
+    .store-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+    .inst-btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 12px;
+      background: #10b981;
+      color: #052e16;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .inst-btn.done {
+      background: #2563eb;
+      color: #fff;
+    }
+    .progress-wrap {
+      display: none;
+      width: 100%;
+      max-width: 420px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+    .bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .bar-fill {
+      width: 0%;
+      height: 100%;
+      background: #10b981;
+      transition: width 0.25s ease;
+    }
+    .header-tag {
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: #34d399;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 32px;
+      font-weight: 900;
+    }
+    .sub {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-bottom: 28px;
+    }
+    .big-switch-wrap {
+      width: 224px;
+      height: 224px;
+      border-radius: 50%;
+      background: #111827;
+      border: 4px solid #334155;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 0 10px rgba(15, 23, 42, 0.7), 0 20px 50px rgba(0,0,0,0.65);
+      transition: all 0.22s ease;
+    }
+    .big-switch-wrap.on {
+      background: radial-gradient(circle, #10b981 0%, #047857 100%);
+      border-color: #6ee7b7;
+      box-shadow: 0 0 0 14px rgba(16, 185, 129, 0.22), 0 0 65px rgba(16, 185, 129, 0.6);
+      transform: scale(1.03);
+    }
+    .pwr-icon { font-size: 66px; line-height: 1; font-weight: 900; margin-bottom: 8px; }
+    .pwr-label { font-size: 24px; font-weight: 900; letter-spacing: 1.5px; }
+
+    .prompt-card {
+      display: none;
+      margin-top: 24px;
+      max-width: 420px;
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid #2563eb;
+      border-radius: 18px;
+      padding: 16px;
+      text-align: left;
+    }
+    .prompt-title { font-size: 15px; font-weight: 800; color: #38bdf8; margin-bottom: 8px; }
+    .prompt-q { font-size: 14px; color: #e2e8f0; line-height: 1.5; margin-bottom: 12px; }
+    .row-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .chip-btn {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip-btn.active { background: #10b981; color: #052e16; border-color: #6ee7b7; }
+    .name-row { display: flex; gap: 8px; }
+    .name-input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #070b12;
+      color: #fff;
+      font-size: 14px;
+    }
+    .save-btn {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .status-box {
+      margin-top: 22px;
+      max-width: 420px;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+    .status-text { font-size: 15px; font-weight: 700; color: #f8fafc; }
+    .voice-msg { margin-top: 8px; font-size: 13px; color: #38bdf8; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <div class="store-banner">
+    <div class="store-left">
+      <div class="store-title">PLAY STORE • JARVIS AI</div>
+      <div class="store-sub" id="storeSub">Install செய்து Home Screen &amp; Switch தயார் செய்யவும்</div>
+    </div>
+    <button id="instBtn" class="inst-btn" onclick="startInstall()">Install</button>
+  </div>
+
+  <div id="progWrap" class="progress-wrap">
+    <div id="progLabel" style="font-size:13px;font-weight:700;color:#34d399;">Installing JARVIS AI...</div>
+    <div class="bar-bg"><div id="barFill" class="bar-fill"></div></div>
+  </div>
+
+  <div class="header-tag" id="boostTag">BOOST MODE • 38 MODULES READY</div>
+  <h1 id="jarvisNameTitle">JARVIS PRO</h1>
+  <div class="sub" id="modeSub">சுவிட்ச் OFF-ல இருக்கு • தட்டவும்</div>
+
+  <div id="bigSwitch" class="big-switch-wrap" onclick="toggleJarvis()">
+    <div class="pwr-icon">⏻</div>
+    <div class="pwr-label" id="pwrLabel">OFF</div>
+  </div>
+
+  <div id="promptCard" class="prompt-card">
+    <div class="prompt-title">JARVIS உடனடி கேள்விகள் (Name &amp; Voice)</div>
+    <div class="prompt-q">
+      1) என் பெயர் <b>JARVIS PRO</b> அப்படியே இருக்கட்டுமா அல்லது மாற்ற வேண்டுமா?<br/>
+      2) குரல்: <b>தமிழ் ஆண் குரல்</b> (எப்போது வேண்டுமானாலும் மாற்றலாம்).
+    </div>
+    <div class="row-btns">
+      <button class="chip-btn active" id="vMaleBtn" onclick="setVoice('ta-IN','male',this)">தமிழ் • ஆண் குரல்</button>
+      <button class="chip-btn" id="vFemaleBtn" onclick="setVoice('ta-IN','female',this)">தமிழ் • பெண் குரல்</button>
+      <button class="chip-btn" id="vEnBtn" onclick="setVoice('en-IN','male',this)">English • Male</button>
+    </div>
+    <div class="name-row">
+      <input id="nameInput" class="name-input" type="text" value="JARVIS PRO" placeholder="புதிய பெயர் (அல்லது அப்படியே விடவும்)" />
+      <button class="save-btn" onclick="saveSetup()">Save &amp; Speak</button>
+    </div>
+  </div>
+
+  <div class="status-box">
+    <div class="status-text" id="statusText">நிலை: ஆஃப் (Standby)</div>
+    <div class="voice-msg" id="voiceMsg">சுவிட்ச் ON செய்ததும் JARVIS பேசி 38 மாட்யூல்களையும் இயக்கும்.</div>
+  </div>
+
+  <script>
+    let isOn = false;
+    let currentName = "JARVIS PRO";
+    let currentLang = "ta-IN";
+    let currentGender = "male";
+
+    function speakBrowser(text, lang = "ta-IN") {
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = lang;
+          u.rate = 1.0;
+          const voices = window.speechSynthesis.getVoices() || [];
+          const matched = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
+          if (matched) u.voice = matched;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (e) {}
+    }
+
+    async function postJson(url, data) {
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data)
+        });
+        return await res.json();
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function startInstall() {
+      const btn = document.getElementById("instBtn");
+      const prog = document.getElementById("progWrap");
+      const fill = document.getElementById("barFill");
+      const lbl = document.getElementById("progLabel");
+      const sub = document.getElementById("storeSub");
+
+      btn.disabled = true;
+      btn.innerText = "Installing...";
+      prog.style.display = "block";
+
+      let pct = 0;
+      const timer = setInterval(async () => {
+        pct += 25;
+        fill.style.width = pct + "%";
+        lbl.innerText = `Installing JARVIS AI... ${pct}% (38 Modules Boost)`;
+        if (pct >= 100) {
+          clearInterval(timer);
+          btn.innerText = "Installed";
+          btn.className = "inst-btn done";
+          sub.innerText = "Installed • மெனு (⋮) → Add to Home screen செய்து JARVIS AI ஐகான் வைக்கவும்";
+          await postJson("http://127.0.0.1:8765/install", {});
+          speakBrowser("ஜார்விஸ் ஏஐ இன்ஸ்டால் முடிந்தது.", currentLang);
+        }
+      }, 180);
+    }
+
+    function setVoice(lang, gender, el) {
+      currentLang = lang;
+      currentGender = gender;
+      document.querySelectorAll(".chip-btn").forEach(b => b.classList.remove("active"));
+      if (el) el.classList.add("active");
+    }
+
+    async function saveSetup() {
+      const val = document.getElementById("nameInput").value.trim();
+      if (val) currentName = val;
+      document.getElementById("jarvisNameTitle").innerText = currentName;
+
+      const resp = await postJson("http://127.0.0.1:8765/config", {
+        name: currentName,
+        language: currentLang,
+        voice_gender: currentGender
+      });
+      const spoken = (resp && resp.spoken)
+        ? resp.spoken
+        : `அமைப்புகள் சேமிக்கப்பட்டன. என் பெயர் ${currentName}. நான் தயாராக இருக்கிறேன்.`;
+      document.getElementById("voiceMsg").innerText = "“" + spoken + "”";
+      speakBrowser(spoken, currentLang);
+    }
+
+    function renderUI() {
+      const wrap = document.getElementById("bigSwitch");
+      const lbl = document.getElementById("pwrLabel");
+      const sub = document.getElementById("modeSub");
+      const st = document.getElementById("statusText");
+      const vm = document.getElementById("voiceMsg");
+      const pCard = document.getElementById("promptCard");
+
+      if (isOn) {
+        wrap.classList.add("on");
+        lbl.innerText = "ON";
+        sub.innerText = `${currentName} • BOOST ACTIVE (38/38)`;
+        st.innerText = `நிலை: ஆன் • ${currentName} இயங்குகிறது`;
+        pCard.style.display = "block";
+        const msg = `${currentName} பூஸ்ட் மோடில் ஆன் ஆகிவிட்டது! 38 மாட்யூல்களும் இயங்குகின்றன. என் பெயர் ${currentName} அப்படியே இருக்கட்டுமா அல்லது மாற்ற வேண்டுமா? தமிழ் ஆண் குரலில் தொடரலாமா?`;
+        vm.innerText = "“" + msg + "”";
+        speakBrowser(msg, currentLang);
+      } else {
+        wrap.classList.remove("on");
+        lbl.innerText = "OFF";
+        sub.innerText = "சுவிட்ச் OFF-ல இருக்கு • தட்டவும்";
+        st.innerText = "நிலை: ஆஃப் (Standby)";
+        const msg = `${currentName} ஆஃப் செய்யப்பட்டது.`;
+        vm.innerText = "“" + msg + "”";
+        speakBrowser(msg, currentLang);
+      }
+    }
+
+    async function toggleJarvis() {
+      isOn = !isOn;
+      renderUI();
+      await postJson("http://127.0.0.1:8765/power", { on: isOn });
+    }
+  </script>
+</body>
+</html>

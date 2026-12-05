@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS ULTRON - Install</title>
+<style>
+  body { font-family: sans-serif; background: #0b0f17; color: #fff; text-align: center; padding: 30px; }
+  .box { max-width: 400px; margin: auto; background: #141b29; padding: 24px; border-radius: 16px; }
+  img.icon { width: 96px; height: 96px; border-radius: 20px; }
+  img.logo { max-width: 180px; margin: 12px auto; display: block; }
+  button { width: 100%; padding: 14px; font-size: 18px; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; margin-top: 16px; }
+  .install-btn { background: #00d2ff; color: #000; }
+  .open-btn { background: #00e676; color: #000; display: none; }
+  .switch-screen { display: none; margin-top: 20px; }
+  .sw-btn { font-size: 20px; padding: 16px 32px; border-radius: 50px; background: #22c55e; color: #000; }
+  .status { margin-top: 14px; font-size: 16px; color: #38bdf8; }
+</style>
+</head>
+<body>
+<div class="box">
+  <img class="icon" src="file:///data/data/com.termux/files/home/JARVIS/app_icons/main_jarvis/icon_512.png" alt="Icon" onerror="this.style.display='none'">
+  <img class="logo" src="file:///data/data/com.termux/files/home/JARVIS/jarvis_logos/main_jarvis_ai_logo.png" alt="Logo" onerror="this.style.display='none'">
+  <h2>JARVIS ULTRON</h2>
+  <p>com.jarvis.ultron</p>
+
+  <button id="installBtn" class="install-btn" onclick="startInstall()">Install</button>
+  <button id="openBtn" class="open-btn" onclick="openApp()">Open</button>
+
+  <div id="switchScreen" class="switch-screen">
+    <button id="swBtn" class="sw-btn" onclick="toggleSwitch()">ON</button>
+    <div id="runMsg" class="status">JARVIS இயங்குது</div>
+  </div>
+</div>
+
+<script>
+let isOn = true;
+function startInstall() {
+  document.getElementById("installBtn").style.display = "none";
+  document.getElementById("openBtn").style.display = "block";
+}
+function openApp() {
+  document.getElementById("openBtn").style.display = "none";
+  document.getElementById("switchScreen").style.display = "block";
+  updateSwitch();
+}
+function toggleSwitch() {
+  isOn = !isOn;
+  updateSwitch();
+}
+function updateSwitch() {
+  const btn = document.getElementById("swBtn");
+  const msg = document.getElementById("runMsg");
+  if (isOn) {
+    btn.innerText = "ON";
+    btn.style.background = "#22c55e";
+    msg.innerText = "JARVIS இயங்குது";
+  } else {
+    btn.innerText = "OFF";
+    btn.style.background = "#ef4444";
+    msg.innerText = "OFF";
+  }
+}
+</script>
+</body>
+</html>

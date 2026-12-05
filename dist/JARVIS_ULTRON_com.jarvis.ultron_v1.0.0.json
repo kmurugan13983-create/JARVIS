@@ -1,0 +1,14 @@
+{
+  "app_name": "JARVIS ULTRON",
+  "package_id": "com.jarvis.ultron",
+  "version": "1.0.0",
+  "icon": "app_icons/main_jarvis/icon_512.png",
+  "logo": "jarvis_logos/main_jarvis_ai_logo.png",
+  "install_ready": true,
+  "after_install": [
+    "ON / ON",
+    "Open",
+    "ON/OFF Switches"
+  ],
+  "on_switch_on": "JARVIS இயங்குது"
+}

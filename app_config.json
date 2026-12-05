@@ -1,0 +1,9 @@
+{
+  "app_name": "JARVIS Legend App",
+  "slot": 38,
+  "owner_control": true,
+  "installed": true,
+  "voice_control": true,
+  "voice_only_mode": true,
+  "jarvis_speaks_aloud": true
+}

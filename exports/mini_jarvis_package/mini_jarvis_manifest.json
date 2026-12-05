@@ -1,0 +1,16 @@
+{
+  "package_name": "Mini_JARVIS_Installable_Bundle",
+  "version": "1.0.0",
+  "source_main_jarvis": "JARVIS",
+  "voice_style": "JARVIS_PRO_VOICE",
+  "mini_brain_percent": 20,
+  "main_brain_percent": 80,
+  "owner_auth_mode": "photo_recognition_only",
+  "ordered_permissions": [
+    "call_history",
+    "location",
+    "microphone",
+    "usage"
+  ],
+  "created_at": "2026-11-30T08:44:39.796626+00:00"
+}

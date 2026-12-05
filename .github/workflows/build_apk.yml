@@ -132,6 +132,25 @@ jobs:
 
           echo "P4A_python3_DIR=$RUNNER_TEMP/cpython311" >> "$GITHUB_ENV"
 
+      - name: Patch Buildozer stable Android SDK selection
+        run: |
+          python3 - <<'PATCH'
+          from pathlib import Path
+          import buildozer.targets.android as android
+
+          p = Path(android.__file__)
+          s = p.read_text()
+          old = "latest_v_build_tools = sorted(available_v_build_tools)[-1]"
+          new = '''latest_v_build_tools = sorted(
+                      v for v in available_v_build_tools
+                      if not any(tag in v.lower() for tag in ("rc", "preview", "alpha", "beta"))
+                  )[-1]'''
+          if old not in s:
+              raise SystemExit("Buildozer SDK selection pattern not found")
+          p.write_text(s.replace(old, new, 1))
+          print("PASS: Stable Android build-tools selection enabled")
+          PATCH
+
       - name: Build Android APK
         env:
           YES: "1"

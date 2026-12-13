@@ -17,6 +17,7 @@ class NativeVoice:
         self.listener = None
         self.tts_listener = None
         self.ready = False
+        self.pending_speech = None
 
         if not NATIVE_AVAILABLE:
             return
@@ -144,10 +145,16 @@ class NativeVoice:
                 def onInit(self, status):
                     try:
                         if status == 0:
-                            owner.tts.setLanguage(
+                            language_status = owner.tts.setLanguage(
                                 owner.Locale.forLanguageTag("ta-IN")
                             )
+                            if language_status < 0:
+                                owner.on_error("Tamil TTS language is unavailable on this device.")
                             owner.ready = True
+                            if owner.pending_speech:
+                                pending = owner.pending_speech
+                                owner.pending_speech = None
+                                owner.speak(pending)
                     except Exception as exc:
                         owner.on_error(str(exc))
 
@@ -198,7 +205,7 @@ class NativeVoice:
 
     def speak(self, message):
         if self.tts is None or not self.ready:
-            self.on_error("Tamil TextToSpeech not ready.")
+            self.pending_speech = str(message)
             return
         try:
             self.tts.speak(

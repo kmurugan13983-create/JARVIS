@@ -231,3 +231,39 @@ def master_voice_command_center(command):
         "module_available": _module_exists(module),
         "status": "ROUTE_READY" if _module_exists(module) else "FALLBACK"
     }
+
+
+def execute_voice_command(command):
+    """
+    Safe voice entry point.
+    Routes through the master brain and uses the existing
+    JARVIS chat engine as a controlled fallback.
+    """
+    command = str(command or "").strip()
+
+    if not command:
+        return {
+            "status": "INVALID_INPUT",
+            "message": "கட்டளை கிடைக்கவில்லை."
+        }
+
+    route = master_voice_command_center(command)
+
+    try:
+        from jarvis import chat
+        answer = chat(command)
+
+        return {
+            "status": "FALLBACK_EXECUTED",
+            "route": route,
+            "execution_status": "EXECUTED",
+            "answer": str(answer)
+        }
+
+    except Exception as exc:
+        return {
+            "status": "EXECUTION_ERROR",
+            "route": route,
+            "execution_status": "FAILED",
+            "error": str(exc)[:250]
+        }

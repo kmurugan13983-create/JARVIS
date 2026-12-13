@@ -1,0 +1,205 @@
+import threading
+
+try:
+    from jnius import autoclass, PythonJavaClass, java_method
+    from android.permissions import request_permissions, Permission
+    NATIVE_AVAILABLE = True
+except Exception:
+    NATIVE_AVAILABLE = False
+
+class NativeVoice:
+    def __init__(self, on_result, on_error=None):
+        self.on_result = on_result
+        self.on_error = on_error or (lambda msg: None)
+        self.activity = None
+        self.recognizer = None
+        self.tts = None
+        self.listener = None
+        self.tts_listener = None
+        self.ready = False
+
+        if not NATIVE_AVAILABLE:
+            return
+
+        try:
+            PythonActivity = autoclass(
+                'org.kivy.android.PythonActivity'
+            )
+            self.activity = PythonActivity.mActivity
+
+            SpeechRecognizer = autoclass(
+                'android.speech.SpeechRecognizer'
+            )
+            self.SpeechRecognizer = SpeechRecognizer
+            self.Intent = autoclass('android.content.Intent')
+            self.RecognizerIntent = autoclass(
+                'android.speech.RecognizerIntent'
+            )
+            self.Locale = autoclass('java.util.Locale')
+            self.TextToSpeech = autoclass(
+                'android.speech.tts.TextToSpeech'
+            )
+
+            if not SpeechRecognizer.isRecognitionAvailable(
+                self.activity
+            ):
+                raise RuntimeError(
+                    "Android speech recognition unavailable"
+                )
+
+            self.recognizer = SpeechRecognizer.createSpeechRecognizer(
+                self.activity
+            )
+
+            owner = self
+
+            class Listener(PythonJavaClass):
+                __javainterfaces__ = [
+                    'android/speech/RecognitionListener'
+                ]
+                __javacontext__ = 'app'
+
+                @java_method('(Landroid/os/Bundle;)V')
+                def onReadyForSpeech(self, params):
+                    pass
+
+                @java_method('()V')
+                def onBeginningOfSpeech(self):
+                    pass
+
+                @java_method('()V')
+                def onRmsChanged(self, value):
+                    pass
+
+                @java_method('([B)V')
+                def onBufferReceived(self, buffer):
+                    pass
+
+                @java_method('()V')
+                def onEndOfSpeech(self):
+                    pass
+
+                @java_method('(I)V')
+                def onError(self, error):
+                    owner.on_error(
+                        "Speech recognition error: " + str(error)
+                    )
+
+                @java_method('(Landroid/os/Bundle;)V')
+                def onResults(self, bundle):
+                    try:
+                        values = bundle.getStringArrayList(
+                            owner.RecognizerIntent.RESULTS_RECOGNITION
+                        )
+                        if values and values.size() > 0:
+                            owner.on_result(str(values.get(0)))
+                        else:
+                            owner.on_error("குரல் கிடைக்கவில்லை.")
+                    except Exception as exc:
+                        owner.on_error(str(exc))
+
+                @java_method('(Landroid/os/Bundle;)V')
+                def onPartialResults(self, bundle):
+                    pass
+
+                @java_method('(ILandroid/os/Bundle;)V')
+                def onEvent(self, event, bundle):
+                    pass
+
+            self.listener = Listener()
+            self.recognizer.setRecognitionListener(self.listener)
+
+            class TTSListener(PythonJavaClass):
+                __javainterfaces__ = [
+                    'android/speech/tts/TextToSpeech$OnInitListener'
+                ]
+                __javacontext__ = 'app'
+
+                @java_method('(I)V')
+                def onInit(self, status):
+                    try:
+                        if status == 0:
+                            owner.tts.setLanguage(
+                                owner.Locale.forLanguageTag("ta-IN")
+                            )
+                            owner.ready = True
+                    except Exception as exc:
+                        owner.on_error(str(exc))
+
+            self.tts_listener = TTSListener()
+            self.tts = self.TextToSpeech(
+                self.activity,
+                self.tts_listener
+            )
+
+        except Exception as exc:
+            self.on_error("Native voice init: " + str(exc))
+            self.ready = False
+
+    def listen(self):
+        if not NATIVE_AVAILABLE or self.recognizer is None:
+            self.on_error("Native speech recognizer unavailable.")
+            return
+
+        try:
+            intent = self.Intent(
+                self.RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+            )
+            intent.putExtra(
+                self.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                self.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+            )
+            intent.putExtra(
+                self.RecognizerIntent.EXTRA_LANGUAGE,
+                "ta-IN"
+            )
+            intent.putExtra(
+                self.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,
+                "ta-IN"
+            )
+            intent.putExtra(
+                self.RecognizerIntent.EXTRA_MAX_RESULTS,
+                1
+            )
+            self.recognizer.startListening(intent)
+        except Exception as exc:
+            self.on_error(str(exc))
+
+    def speak(self, message):
+        if self.tts is None or not self.ready:
+            self.on_error("Tamil TextToSpeech not ready.")
+            return
+        try:
+            self.tts.speak(
+                str(message),
+                self.TextToSpeech.QUEUE_FLUSH,
+                None
+            )
+        except Exception as exc:
+            self.on_error(str(exc))
+
+    def stop(self):
+        try:
+            if self.recognizer is not None:
+                self.recognizer.stopListening()
+        except Exception:
+            pass
+
+        try:
+            if self.tts is not None:
+                self.tts.stop()
+        except Exception:
+            pass
+
+    def close(self):
+        self.stop()
+        try:
+            if self.recognizer is not None:
+                self.recognizer.destroy()
+        except Exception:
+            pass
+        try:
+            if self.tts is not None:
+                self.tts.shutdown()
+        except Exception:
+            pass

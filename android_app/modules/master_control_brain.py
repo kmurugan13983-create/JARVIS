@@ -60,3 +60,54 @@ def control_status():
     return {"registry_count":len(list_features()),
             "mapping_count":len(_mapping()),
             "mapping_file_exists":os.path.isfile(_MAP)}
+
+
+def execution_audit():
+    """
+    Do not mark route-ready modules as executed.
+    Only feature 37 has an explicit execution implementation
+    in the existing feature router.
+    """
+    features = list_features()
+    mapping = _mapping()
+
+    result = []
+
+    for item in features:
+        number = item["number"]
+        record = next(
+            (x for x in mapping
+             if int(x.get("number", -1)) == number),
+            {}
+        )
+
+        if number == 37:
+            execution = "SUPPORTED_ACTIONS_ONLY"
+        else:
+            execution = "NOT_IMPLEMENTED"
+
+        result.append({
+            "number": number,
+            "name": item["name"],
+            "mapping_status": record.get("status", "MISSING"),
+            "route_status": (
+                "ROUTE_READY" if record else "MAPPING_MISSING"
+            ),
+            "execution_status": execution
+        })
+
+    return {
+        "registry_count": len(features),
+        "mapping_count": len(mapping),
+        "fully_executed_count": 0,
+        "features": result
+    }
+
+
+def control_status():
+    return {
+        "registry_count": len(list_features()),
+        "mapping_count": len(_mapping()),
+        "mapping_file_exists": os.path.isfile(_MAP),
+        "execution_audit": execution_audit()
+    }

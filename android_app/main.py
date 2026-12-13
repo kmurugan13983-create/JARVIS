@@ -1,5 +1,8 @@
-import os, sys, threading
+import os
+import sys
+import threading
 from pathlib import Path
+
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.metrics import dp
@@ -7,138 +10,209 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.button import Button
 from kivy.uix.switch import Switch
-from kivy.uix.textinput import TextInput
-from kivy.uix.image import Image
 
 APP_DIR = Path(__file__).resolve().parent
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
+
 class JARVIS(App):
+
     def build(self):
         self.title = "JARVIS PRO ULTRA"
-        self.rootbox = BoxLayout(orientation="vertical", padding=dp(16), spacing=dp(10))
-        self.rootbox.add_widget(Label(text="[b]JARVIS PRO ULTRA[/b]", markup=True, font_size="26sp", size_hint_y=None, height=dp(55)))
-        self.status = Label(text="வணக்கம் சார். JARVIS தயாராக உள்ளது.", size_hint_y=None, height=dp(40))
-        self.rootbox.add_widget(self.status)
-        self.power = True
-        self.text_on = False
-        self.photo_on = False
-        self.add_switch("JARVIS POWER", True, self.power_change)
-        self.add_switch("TEXT", False, self.text_change)
-        self.add_switch("PHOTO", False, self.photo_change)
+        self.power = False
+        self.busy = False
 
-        self.chat = BoxLayout(orientation="vertical", spacing=dp(6))
-        self.output = TextInput(text="JARVIS: வணக்கம் சார்! என்ன உதவி வேண்டும்?", readonly=True, font_size="16sp")
-        self.chat.add_widget(self.output)
-        row = BoxLayout(size_hint_y=None, height=dp(50), spacing=dp(6))
-        self.question = TextInput(hint_text="உங்கள் கேள்வியை எழுதுங்கள்", multiline=False)
-        self.question.bind(on_text_validate=self.send)
-        row.add_widget(self.question)
-        send = Button(text="SEND", size_hint_x=None, width=dp(85))
-        send.bind(on_release=self.send)
-        row.add_widget(send)
-        self.chat.add_widget(row)
-        self.rootbox.add_widget(self.chat)
+        root = BoxLayout(
+            orientation="vertical",
+            padding=dp(24),
+            spacing=dp(18)
+        )
 
-        self.photo = BoxLayout(orientation="vertical", spacing=dp(6))
-        self.preview = Image()
-        self.photo.add_widget(self.preview)
-        gallery = Button(text="GALLERY", size_hint_y=None, height=dp(48))
-        gallery.bind(on_release=self.gallery)
-        camera = Button(text="CAMERA", size_hint_y=None, height=dp(48))
-        camera.bind(on_release=self.camera)
-        self.photo.add_widget(gallery)
-        self.photo.add_widget(camera)
-        self.rootbox.add_widget(self.photo)
-        self.refresh()
-        return self.rootbox
+        root.add_widget(Label(
+            text="[b]JARVIS PRO ULTRA[/b]",
+            markup=True,
+            font_size="28sp",
+            size_hint_y=None,
+            height=dp(75)
+        ))
 
-    def add_switch(self, title, value, callback):
-        row = BoxLayout(size_hint_y=None, height=dp(48))
-        row.add_widget(Label(text=title, font_size="18sp"))
-        sw = Switch(active=value)
-        sw.bind(active=lambda obj, val: callback(val))
-        row.add_widget(sw)
-        self.rootbox.add_widget(row)
+        self.status = Label(
+            text="வணக்கம் சார்! JARVIS தயாராக உள்ளது.",
+            font_size="18sp"
+        )
+        root.add_widget(self.status)
 
-    def power_change(self, val):
-        self.power = val
-        if not val:
-            self.text_on = self.photo_on = False
-        self.refresh()
+        row = BoxLayout(
+            size_hint_y=None,
+            height=dp(60)
+        )
+        row.add_widget(Label(
+            text="JARVIS POWER",
+            font_size="20sp"
+        ))
 
-    def text_change(self, val):
-        self.text_on = val if self.power else False
-        self.refresh()
+        self.power_switch = Switch(active=False)
+        self.power_switch.bind(active=self.power_change)
+        row.add_widget(self.power_switch)
+        root.add_widget(row)
 
-    def photo_change(self, val):
-        self.photo_on = val if self.power else False
-        self.refresh()
+        self.listen_button = Button(
+            text="🎤  TAP TO SPEAK",
+            font_size="22sp",
+            size_hint_y=None,
+            height=dp(100),
+            disabled=True
+        )
+        self.listen_button.bind(
+            on_release=self.start_listening
+        )
+        root.add_widget(self.listen_button)
 
-    def refresh(self):
-        for widget, visible in ((self.chat, self.power and self.text_on), (self.photo, self.power and self.photo_on)):
-            widget.opacity = 1 if visible else 0
-            widget.disabled = not visible
-            widget.size_hint_y = 1 if visible else None
-            widget.height = dp(300) if visible else 0
-        self.status.text = "JARVIS ON" if self.power else "JARVIS OFF"
+        self.close_button = Button(
+            text="STOP VOICE",
+            size_hint_y=None,
+            height=dp(55)
+        )
+        self.close_button.bind(
+            on_release=self.stop_voice
+        )
+        root.add_widget(self.close_button)
 
-    def send(self, *args):
-        q = self.question.text.strip()
-        if not q or not (self.power and self.text_on):
-            return
-        self.question.text = ""
-        self.output.text += "\n\nYou: " + q
-        self.status.text = "JARVIS பதில் தயாரிக்கிறது..."
-        threading.Thread(target=self.ask, args=(q,), daemon=True).start()
+        self.voice = None
 
-    def ask(self, q):
         try:
-            os.environ["JARVIS_DATA_DIR"] = str(Path(self.user_data_dir) / "jarvis_data")
-            Path(os.environ["JARVIS_DATA_DIR"]).mkdir(parents=True, exist_ok=True)
-            from jarvis import chat
-            answer = str(chat(q))
-        except Exception as e:
-            answer = "JARVIS Error: " + type(e).__name__ + ": " + str(e)[:300]
-        Clock.schedule_once(lambda dt: self.show_answer(answer), 0)
+            from native_voice import NativeVoice
+            self.voice = NativeVoice(
+                self.on_voice_result,
+                self.on_voice_error
+            )
+        except Exception as exc:
+            self.status.text = "Voice initialization: " + str(exc)
 
-    def show_answer(self, answer):
-        self.output.text += "\n\nJARVIS: " + answer
-        self.status.text = "JARVIS தயாராக உள்ளது."
+        return root
 
-    def gallery(self, *args):
-        try:
-            from plyer import filechooser
-            filechooser.open_file(on_selection=self.gallery_selected, filters=["*.png", "*.jpg", "*.jpeg", "*.webp"])
-            self.status.text = "Gallery திறக்கப்படுகிறது..."
-        except Exception as e:
-            self.status.text = "Gallery Error: " + str(e)[:120]
+    def power_change(self, instance, value):
+        self.power = bool(value)
+        self.listen_button.disabled = not self.power
 
-    def gallery_selected(self, selection):
-        if selection:
-            Clock.schedule_once(lambda dt: self.show_photo(selection[0]), 0)
-
-    def camera(self, *args):
-        try:
-            from plyer import camera
-            path = str(Path(self.user_data_dir) / "jarvis_camera.jpg")
-            camera.take_picture(filename=path, on_complete=self.camera_done)
-            self.status.text = "Camera திறக்கப்படுகிறது..."
-        except Exception as e:
-            self.status.text = "Camera Error: " + str(e)[:120]
-
-    def camera_done(self, path):
-        if path:
-            Clock.schedule_once(lambda dt: self.show_photo(path), 0)
-
-    def show_photo(self, path):
-        if path and os.path.isfile(path):
-            self.preview.source = path
-            self.preview.reload()
-            self.status.text = "PHOTO LOADED"
+        if self.power:
+            self.status.text = "JARVIS ON - பேச தயாராக உள்ளது."
+            self.say("வணக்கம் சார். JARVIS தயாராக உள்ளது.")
         else:
-            self.status.text = "படத்தைத் திறக்க முடியவில்லை"
+            self.stop_voice()
+            self.status.text = "JARVIS OFF"
+
+    def say(self, message):
+        if self.voice:
+            self.voice.speak(message)
+
+    def start_listening(self, *args):
+        if not self.power or self.busy:
+            return
+
+        if not self.voice:
+            self.status.text = "Native voice unavailable."
+            return
+
+        self.busy = True
+        self.status.text = "கேட்கிறேன் சார்..."
+        self.listen_button.disabled = True
+
+        try:
+            self.voice.listen()
+        except Exception as exc:
+            self.on_voice_error(str(exc))
+
+    def on_voice_result(self, command):
+        Clock.schedule_once(
+            lambda dt: self.process_command(command), 0
+        )
+
+    def process_command(self, command):
+        if not self.power:
+            self.busy = False
+            return
+
+        command = str(command or "").strip()
+
+        if not command:
+            self.on_voice_error("கட்டளை கிடைக்கவில்லை.")
+            return
+
+        low = command.lower()
+
+        if any(x in low for x in [
+            "jarvis off", "ஜார்விஸ் ஆஃப்",
+            "நிறுத்து", "மூடு"
+        ]):
+            self.say("JARVIS ஆஃப் செய்யப்படுகிறது.")
+            self.power_switch.active = False
+            return
+
+        self.status.text = "Master Brain செயல்படுகிறது..."
+
+        threading.Thread(
+            target=self.run_master,
+            args=(command,),
+            daemon=True
+        ).start()
+
+    def run_master(self, command):
+        try:
+            from modules.master_brain import execute_voice_command
+            result = execute_voice_command(command)
+
+            answer = result.get(
+                "answer",
+                result.get("message", "பதில் கிடைக்கவில்லை.")
+            )
+
+            if result.get("status") == "EXECUTION_ERROR":
+                answer = "செயல்படுத்த முடியவில்லை. " + str(
+                    result.get("error", "")
+                )
+
+        except Exception as exc:
+            answer = (
+                "Master Brain Error: "
+                + type(exc).__name__
+                + ": "
+                + str(exc)[:200]
+            )
+
+        Clock.schedule_once(
+            lambda dt: self.show_response(answer), 0
+        )
+
+    def show_response(self, answer):
+        self.busy = False
+        self.status.text = "JARVIS ON - அடுத்த கட்டளைக்குத் தயார்."
+        self.listen_button.disabled = not self.power
+        self.say(answer)
+
+    def on_voice_error(self, message):
+        Clock.schedule_once(
+            lambda dt: self.show_error(message), 0
+        )
+
+    def show_error(self, message):
+        self.busy = False
+        self.listen_button.disabled = not self.power
+        self.status.text = "Voice: " + str(message)[:120]
+
+    def stop_voice(self, *args):
+        self.busy = False
+        if self.voice:
+            self.voice.stop()
+
+        if hasattr(self, "listen_button"):
+            self.listen_button.disabled = not self.power
+
+    def on_stop(self):
+        if self.voice:
+            self.voice.close()
+
 
 if __name__ == "__main__":
     JARVIS().run()

@@ -27,6 +27,31 @@ class NativeVoice:
             )
             self.activity = PythonActivity.mActivity
 
+            self.permission_granted = False
+            self.permission_pending = True
+
+            def permission_callback(permissions, grants):
+                self.permission_granted = (
+                    bool(grants) and all(bool(g) for g in grants)
+                )
+                self.permission_pending = False
+                if not self.permission_granted:
+                    self.on_error("Microphone permission denied.")
+                else:
+                    self._initialize_voice()
+
+            request_permissions(
+                [Permission.RECORD_AUDIO],
+                permission_callback
+            )
+
+        except Exception as exc:
+            self.on_error("Native voice init: " + str(exc))
+            self.ready = False
+
+
+    def _initialize_voice(self):
+        try:
             SpeechRecognizer = autoclass(
                 'android.speech.SpeechRecognizer'
             )
@@ -137,6 +162,12 @@ class NativeVoice:
             self.ready = False
 
     def listen(self):
+        if getattr(self, "permission_pending", False):
+            self.on_error("Microphone permission request is pending.")
+            return
+        if not getattr(self, "permission_granted", False):
+            self.on_error("Microphone permission is not granted.")
+            return
         if not NATIVE_AVAILABLE or self.recognizer is None:
             self.on_error("Native speech recognizer unavailable.")
             return

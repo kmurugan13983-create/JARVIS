@@ -2,8 +2,9 @@ import json
 import random
 from pathlib import Path
 
-DB = Path("data/knowledge.json")
-DB.parent.mkdir(exist_ok=True)
+# Keep learned knowledge inside the app's private writable storage.
+DB = Path.home() / ".config" / "jarvis" / "knowledge.json"
+DB.parent.mkdir(parents=True, exist_ok=True)
 
 DEFAULTS = {
     "வணக்கம்": [

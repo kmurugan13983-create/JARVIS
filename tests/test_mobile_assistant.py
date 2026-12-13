@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "android_app"))
 
-from modules.mobile_assistant import resolve_device_action
+from modules.mobile_assistant import resolve_device_action, _expert_prompt
 
 
 class MobileAssistantRoutingTests(unittest.TestCase):
@@ -52,6 +52,14 @@ class MobileAssistantRoutingTests(unittest.TestCase):
             resolve_device_action("அமைப்புகள் திற")["action"],
             "android.settings.SETTINGS",
         )
+
+    def test_hacking_prompt_is_defensive_only(self):
+        prompt = _expert_prompt("teach me hacking")
+        self.assertIn("legal defensive cybersecurity", prompt)
+
+    def test_gaming_request_uses_gaming_brain(self):
+        prompt = _expert_prompt("help me with Roblox gaming")
+        self.assertIn("Gaming Super Brain", prompt)
 
 
 if __name__ == "__main__":

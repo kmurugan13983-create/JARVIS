@@ -250,20 +250,15 @@ def execute_voice_command(command):
     route = master_voice_command_center(command)
 
     try:
-        from jarvis import chat
-        answer = chat(command)
-
-        return {
-            "status": "FALLBACK_EXECUTED",
-            "route": route,
-            "execution_status": "EXECUTED",
-            "answer": str(answer)
-        }
-
+        from .mobile_assistant import execute_voice_command as execute_mobile
+        result = execute_mobile(command)
+        result["route"] = route
+        return result
     except Exception as exc:
         return {
             "status": "EXECUTION_ERROR",
             "route": route,
             "execution_status": "FAILED",
+            "answer": "Master Brain Error: " + str(exc)[:200],
             "error": str(exc)[:250]
         }

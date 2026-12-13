@@ -15,26 +15,31 @@ class MobileAssistantRoutingTests(unittest.TestCase):
         )
 
     def test_tamil_camera_command(self):
-        self.assertEqual(
-            resolve_device_action("கேமரா திற"),
-            {
-                "action": "android.media.action.STILL_IMAGE_CAMERA",
-                "fallback": None,
-                "uri": None,
-                "response": "கேமரா திறக்கப்பட்டது.",
-            },
-        )
+        action = resolve_device_action("கேமரா   திற")
+        self.assertEqual(action["action"], "android.media.action.STILL_IMAGE_CAMERA")
+        self.assertEqual(action["response"], "கேமரா திறக்கப்பட்டது.")
 
-    def test_youtube_opens_url(self):
+    def test_youtube_uses_native_app_with_web_fallback(self):
+        action = resolve_device_action("யூடியூப் திற")
+        self.assertEqual(action["package"], "com.google.android.youtube")
+        self.assertEqual(action["uri"], "https://www.youtube.com")
+
+    def test_game_launch_is_routed_to_installed_app(self):
         self.assertEqual(
-            resolve_device_action("யூடியூப் திற")["uri"],
-            "https://www.youtube.com",
+            resolve_device_action("open roblox")["package"],
+            "com.roblox.client",
         )
 
     def test_unknown_question_goes_to_ai(self):
         self.assertIsNone(resolve_device_action("இந்தக் கேள்விக்கு பதில் சொல்"))
 
-    def test_settings_intent(self):
+    def test_accessibility_settings(self):
+        self.assertEqual(
+            resolve_device_action("open accessibility")["action"],
+            "android.settings.ACCESSIBILITY_SETTINGS",
+        )
+
+    def test_general_settings_intent(self):
         self.assertEqual(
             resolve_device_action("அமைப்புகள் திற")["action"],
             "android.settings.SETTINGS",

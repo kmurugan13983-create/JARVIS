@@ -96,7 +96,7 @@ class NativeVoice:
                 def onBeginningOfSpeech(self):
                     pass
 
-                @java_method('()V')
+                @java_method('(F)V')
                 def onRmsChanged(self, value):
                     pass
 

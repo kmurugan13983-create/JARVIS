@@ -40,6 +40,25 @@ jobs:
           python -m pip install --upgrade pip
           pip install buildozer cython==0.29.36
 
+      - name: Patch Buildozer stable Android SDK selection
+        run: |
+          python3 - <<'PATCH'
+          from pathlib import Path
+          import buildozer.targets.android as android
+
+          p = Path(android.__file__)
+          s = p.read_text()
+          old = "latest_v_build_tools = sorted(available_v_build_tools)[-1]"
+          new = '''latest_v_build_tools = sorted(
+                      v for v in available_v_build_tools
+                      if not any(tag in str(v).lower() for tag in ("rc", "preview", "alpha", "beta"))
+                  )[-1]'''
+          if old not in s:
+              raise SystemExit("Buildozer SDK selection pattern not found")
+          p.write_text(s.replace(old, new, 1))
+          print("PASS: Stable Android build-tools selection enabled")
+          PATCH
+
       - name: Build APK
         run: |
           buildozer android debug

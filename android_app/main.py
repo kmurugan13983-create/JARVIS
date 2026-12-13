@@ -87,7 +87,8 @@ class JARVIS(App):
             self.voice = NativeVoice(
                 self.on_voice_result,
                 self.on_voice_error,
-                self.on_voice_ready
+                self.on_voice_ready,
+                self.on_speech_done
             )
         except Exception as exc:
             self.status.text = "Voice initialization: " + str(exc)
@@ -99,7 +100,6 @@ class JARVIS(App):
             if self.power:
                 self.status.text = "JARVIS ON - பேசுங்கள் சார்."
                 self.say("வணக்கம் சார். JARVIS தயாராக உள்ளது. பேசுங்கள்.")
-                Clock.schedule_once(lambda _dt: self.start_listening(), 3)
         Clock.schedule_once(begin, 0)
 
     def power_change(self, instance, value):
@@ -110,7 +110,6 @@ class JARVIS(App):
             self.status.text = "JARVIS ON - Voice system தயாராகிறது..."
             if self.voice and self.voice.ready:
                 self.say("JARVIS மீண்டும் இயக்கப்பட்டது. பேசுங்கள் சார்.")
-                Clock.schedule_once(lambda dt: self.start_listening(), 2)
         else:
             self.stop_voice()
             self.status.text = "JARVIS OFF"
@@ -202,9 +201,12 @@ class JARVIS(App):
         self.status.text = "JARVIS ON - அடுத்த கட்டளைக்குத் தயார்."
         self.listen_button.disabled = not self.power
         self.say(answer)
-        if self.power:
-            delay = max(3.0, min(15.0, len(str(answer)) / 12.0))
-            Clock.schedule_once(lambda dt: self.start_listening(), delay)
+
+    def on_speech_done(self):
+        def resume(dt):
+            if self.power and not self.busy:
+                self.start_listening()
+        Clock.schedule_once(resume, 0.7)
 
     def on_voice_error(self, message):
         Clock.schedule_once(

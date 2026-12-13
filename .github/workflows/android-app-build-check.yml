@@ -5,6 +5,10 @@ on:
     branches:
       - mobile-app-integration
 
+concurrency:
+  group: jarvis-android-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-check:
     runs-on: ubuntu-22.04

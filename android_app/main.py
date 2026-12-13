@@ -233,8 +233,8 @@ class JARVIS(App):
     def _run_brain(self, message, source):
         try:
             # Text and voice share the same JARVIS master-brain entry point.
-            from modules.master_brain import execute_voice_command
-            result = execute_voice_command(message)
+            from modules.app_integration import execute
+            result = execute(message)
             answer = result.get(
                 "answer",
                 result.get("message", "பதில் கிடைக்கவில்லை.")
@@ -317,14 +317,22 @@ class JARVIS(App):
 
     def open_features(self, *_args):
         try:
-            from modules.master_feature_registry import list_features
-            features = list_features()
+            from modules.app_integration import feature_inventory, module_inventory
+            features = feature_inventory()
+            bundled_modules = module_inventory()
         except Exception:
+            bundled_modules = []
             features = [{"number": i, "name": "JARVIS Module " + str(i),
                          "description": "Integrated module"} for i in range(1, 38)]
         listing = GridLayout(cols=1, spacing=dp(7), padding=dp(10),
                              size_hint_y=None)
         listing.bind(minimum_height=listing.setter("height"))
+        listing.add_widget(Label(
+            text="MASTER BRAIN CONNECTED  •  " + str(len(bundled_modules)) +
+                 " MODULE SOURCES  •  " + str(len(features)) + " FEATURES",
+            color=ACCENT, font_name=FONT_NAME, font_size="12sp",
+            halign="left", valign="middle", size_hint_y=None, height=dp(44)
+        ))
         for feature in features:
             listing.add_widget(Label(
                 text=str(feature["number"]) + ". " + feature["name"] +

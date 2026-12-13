@@ -174,10 +174,10 @@ class NativeVoice:
                 def onDone(self, utterance_id):
                     owner.on_speech_done()
 
-                @java_method('(Ljava/lang/String;I)V')
-                def onError(self, utterance_id, error_code):
+                @java_method('(Ljava/lang/String;)V')
+                def onError(self, utterance_id):
                     owner.on_error(
-                        "TextToSpeech error: " + str(error_code)
+                        "TextToSpeech error for " + str(utterance_id)
                     )
 
             self.tts_listener = TTSListener()

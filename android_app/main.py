@@ -60,28 +60,6 @@ class JARVIS(App):
         row.add_widget(self.power_switch)
         root.add_widget(row)
 
-        self.listen_button = Button(
-            text="🎤  TAP TO SPEAK",
-            font_size="22sp",
-            size_hint_y=None,
-            height=dp(100),
-            disabled=True
-        )
-        self.listen_button.bind(
-            on_release=self.start_listening
-        )
-        root.add_widget(self.listen_button)
-
-        self.close_button = Button(
-            text="STOP VOICE",
-            size_hint_y=None,
-            height=dp(55)
-        )
-        self.close_button.bind(
-            on_release=self.stop_voice
-        )
-        root.add_widget(self.close_button)
-
         self.ai_setup_button = Button(
             text="AI SETTINGS",
             size_hint_y=None,
@@ -184,14 +162,12 @@ class JARVIS(App):
     def on_voice_ready(self):
         def begin(dt):
             if self.power:
-                self.listen_button.disabled = False
                 self.status.text = "JARVIS ON - பேசுங்கள் சார்."
                 self.say("வணக்கம் சார். JARVIS தயாராக உள்ளது. பேசுங்கள்.")
         Clock.schedule_once(begin, 0)
 
     def power_change(self, instance, value):
         self.power = bool(value)
-        self.listen_button.disabled = not self.power
 
         if self.power:
             self.status.text = "JARVIS ON - Voice system தயாராகிறது..."
@@ -215,7 +191,6 @@ class JARVIS(App):
 
         self.busy = True
         self.status.text = "கேட்கிறேன் சார்..."
-        self.listen_button.disabled = True
 
         try:
             self.voice.listen()
@@ -286,7 +261,6 @@ class JARVIS(App):
     def show_response(self, answer):
         self.busy = False
         self.status.text = "JARVIS ON - அடுத்த கட்டளைக்குத் தயார்."
-        self.listen_button.disabled = not self.power
         self.say(answer)
 
     def on_speech_done(self):
@@ -302,7 +276,6 @@ class JARVIS(App):
 
     def show_error(self, message):
         self.busy = False
-        self.listen_button.disabled = not self.power
         self.status.text = "Voice: " + str(message)[:120]
         if self.power and "Speech recognition error" in str(message):
             Clock.schedule_once(lambda dt: self.start_listening(), 2)
@@ -312,8 +285,6 @@ class JARVIS(App):
         if self.voice:
             self.voice.stop()
 
-        if hasattr(self, "listen_button"):
-            self.listen_button.disabled = not self.power
 
     def on_stop(self):
         if self.voice:

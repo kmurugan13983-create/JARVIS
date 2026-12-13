@@ -20,7 +20,8 @@ class JARVIS(App):
 
     def build(self):
         self.title = "JARVIS PRO ULTRA"
-        self.power = False
+        # Voice assistant starts automatically when the app opens.
+        self.power = True
         self.busy = False
 
         root = BoxLayout(
@@ -52,7 +53,7 @@ class JARVIS(App):
             font_size="20sp"
         ))
 
-        self.power_switch = Switch(active=False)
+        self.power_switch = Switch(active=True)
         self.power_switch.bind(active=self.power_change)
         row.add_widget(self.power_switch)
         root.add_widget(row)
@@ -85,20 +86,31 @@ class JARVIS(App):
             from native_voice import NativeVoice
             self.voice = NativeVoice(
                 self.on_voice_result,
-                self.on_voice_error
+                self.on_voice_error,
+                self.on_voice_ready
             )
         except Exception as exc:
             self.status.text = "Voice initialization: " + str(exc)
 
         return root
 
+    def on_voice_ready(self):
+        def begin(dt):
+            if self.power:
+                self.status.text = "JARVIS ON - பேசுங்கள் சார்."
+                self.say("வணக்கம் சார். JARVIS தயாராக உள்ளது. பேசுங்கள்.")
+                Clock.schedule_once(lambda _dt: self.start_listening(), 3)
+        Clock.schedule_once(begin, 0)
+
     def power_change(self, instance, value):
         self.power = bool(value)
         self.listen_button.disabled = not self.power
 
         if self.power:
-            self.status.text = "JARVIS ON - பேச தயாராக உள்ளது."
-            self.say("வணக்கம் சார். JARVIS தயாராக உள்ளது.")
+            self.status.text = "JARVIS ON - Voice system தயாராகிறது..."
+            if self.voice and self.voice.ready:
+                self.say("JARVIS மீண்டும் இயக்கப்பட்டது. பேசுங்கள் சார்.")
+                Clock.schedule_once(lambda dt: self.start_listening(), 2)
         else:
             self.stop_voice()
             self.status.text = "JARVIS OFF"
@@ -190,6 +202,9 @@ class JARVIS(App):
         self.status.text = "JARVIS ON - அடுத்த கட்டளைக்குத் தயார்."
         self.listen_button.disabled = not self.power
         self.say(answer)
+        if self.power:
+            delay = max(3.0, min(15.0, len(str(answer)) / 12.0))
+            Clock.schedule_once(lambda dt: self.start_listening(), delay)
 
     def on_voice_error(self, message):
         Clock.schedule_once(
@@ -200,6 +215,8 @@ class JARVIS(App):
         self.busy = False
         self.listen_button.disabled = not self.power
         self.status.text = "Voice: " + str(message)[:120]
+        if self.power and "Speech recognition error" in str(message):
+            Clock.schedule_once(lambda dt: self.start_listening(), 2)
 
     def stop_voice(self, *args):
         self.busy = False

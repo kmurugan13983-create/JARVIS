@@ -1,0 +1,57 @@
+name: JARVIS AI App Preflight
+
+on:
+  push:
+    branches:
+      - jarvis-ai-app-integration
+  workflow_dispatch:
+
+jobs:
+  source-preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout app integration branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Android app and integrated JARVIS modules
+        run: python -m compileall -q android_app
+      - name: Verify integrated feature registry
+        env:
+          PYTHONPATH: android_app
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from modules.master_feature_registry import feature_count, list_features
+          modules = list(Path("android_app/modules").glob("*.py"))
+          assert feature_count() == 37, feature_count()
+          assert len(list_features()) == 37
+          assert len(modules) >= 40, len(modules)
+          required = [
+              "main_cloud_db.py", "mini_jarvis_cloud.py",
+              "mega_boost_36.py", "main_auto_commander.py",
+              "self_heal.py", "master_brain.py",
+              "master_control_brain.py", "voice_router.py",
+          ]
+          missing = [name for name in required
+                     if not (Path("android_app/modules") / name).is_file()]
+          assert not missing, missing
+          print("PASS: 37 feature entries")
+          print("PASS: {} JARVIS module source files bundled".format(len(modules)))
+          print("PASS: cloud, master brain, voice and self-heal modules present")
+          PY
+      - name: Verify app modes and Android voice bridge
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          main = Path("android_app/main.py").read_text(encoding="utf-8")
+          voice = Path("android_app/native_voice.py").read_text(encoding="utf-8")
+          for token in ("send_text", "start_listening", "power_change",
+                        "open_settings", "open_features", "execute_voice_command"):
+              assert token in main, "missing app integration: " + token
+          for token in ("RECORD_AUDIO", "SpeechRecognizer", "TextToSpeech"):
+              assert token in voice, "missing native voice support: " + token
+          print("PASS: Chat, voice, power, settings and JARVIS brain hooks")
+          PY

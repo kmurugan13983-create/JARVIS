@@ -12,53 +12,78 @@ except Exception:
 DEVICE_ACTIONS = (
     (("wifi", "wi-fi", "வைஃபை", "வைபை", "இணைய அமைப்பு"),
      "android.settings.panel.action.INTERNET_CONNECTIVITY",
-     "android.settings.WIFI_SETTINGS", None,
+     "android.settings.WIFI_SETTINGS", None, None,
      "Wi-Fi அமைப்புகள் திறக்கப்பட்டன."),
     (("bluetooth", "ப்ளூடூத்", "புளூடூத்"),
      "android.settings.panel.action.BLUETOOTH",
-     "android.settings.BLUETOOTH_SETTINGS", None,
+     "android.settings.BLUETOOTH_SETTINGS", None, None,
      "Bluetooth அமைப்புகள் திறக்கப்பட்டன."),
     (("camera", "கேமரா", "புகைப்படம் எடு"),
-     "android.media.action.STILL_IMAGE_CAMERA", None, None,
+     "android.media.action.STILL_IMAGE_CAMERA", None, None, None,
      "கேமரா திறக்கப்பட்டது."),
     (("youtube", "யூடியூப்"),
      "android.intent.action.VIEW", None, "https://www.youtube.com",
-     "YouTube திறக்கப்பட்டது."),
+     "com.google.android.youtube", "YouTube திறக்கப்பட்டது."),
     (("chrome", "browser", "கூகுள்", "பிரவுசர்"),
      "android.intent.action.VIEW", None, "https://www.google.com",
-     "Browser திறக்கப்பட்டது."),
+     "com.android.chrome", "Browser திறக்கப்பட்டது."),
+    (("maps", "google maps", "மேப்ஸ்", "வரைபடம்"),
+     "android.intent.action.VIEW", None, "https://www.google.com/maps",
+     "com.google.android.apps.maps", "Google Maps திறக்கப்பட்டது."),
     (("display settings", "brightness", "டிஸ்ப்ளே", "திரை அமைப்பு"),
-     "android.settings.DISPLAY_SETTINGS", None, None,
+     "android.settings.DISPLAY_SETTINGS", None, None, None,
      "Display அமைப்புகள் திறக்கப்பட்டன."),
     (("sound settings", "volume settings", "ஒலி அமைப்பு", "சத்தம்"),
-     "android.settings.SOUND_SETTINGS", None, None,
+     "android.settings.SOUND_SETTINGS", None, None, None,
      "Sound அமைப்புகள் திறக்கப்பட்டன."),
     (("battery settings", "battery", "பேட்டரி"),
-     "android.settings.BATTERY_SAVER_SETTINGS", None, None,
+     "android.settings.BATTERY_SAVER_SETTINGS", None, None, None,
      "Battery அமைப்புகள் திறக்கப்பட்டன."),
     (("location settings", "location", "இருப்பிடம்", "லொகேஷன்"),
-     "android.settings.LOCATION_SOURCE_SETTINGS", None, None,
+     "android.settings.LOCATION_SOURCE_SETTINGS", None, None, None,
      "Location அமைப்புகள் திறக்கப்பட்டன."),
     (("date settings", "time settings", "தேதி", "நேர அமைப்பு"),
-     "android.settings.DATE_SETTINGS", None, None,
+     "android.settings.DATE_SETTINGS", None, None, None,
      "Date and time அமைப்புகள் திறக்கப்பட்டன."),
+    (("accessibility", "அணுகல்தன்மை"),
+     "android.settings.ACCESSIBILITY_SETTINGS", None, None, None,
+     "Accessibility அமைப்புகள் திறக்கப்பட்டன."),
     (("settings", "அமைப்புகள்", "செட்டிங்"),
-     "android.settings.SETTINGS", None, None,
+     "android.settings.SETTINGS", None, None, None,
      "Android அமைப்புகள் திறக்கப்பட்டன."),
+)
+
+GAME_PACKAGES = (
+    (("roblox", "ரோப்லாக்ஸ்"), "com.roblox.client", "Roblox"),
+    (("minecraft", "மைன்கிராஃப்ட்"), "com.mojang.minecraftpe", "Minecraft"),
+    (("bgmi", "பிஜிஎம்ஐ"), "com.pubg.imobile", "BGMI"),
+    (("free fire max", "free fire", "ஃப்ரீ ஃபயர்"), "com.dts.freefiremax", "Free Fire MAX"),
+    (("call of duty", "cod mobile", "கால் ஆஃப் டியூட்டி"),
+     "com.activision.callofduty.shooter", "Call of Duty Mobile"),
+    (("clash of clans", "கிளாஷ் ஆஃப் கிளான்ஸ்"),
+     "com.supercell.clashofclans", "Clash of Clans"),
 )
 
 
 def resolve_device_action(command):
-    """Return a safe, explicit Android intent for supported voice commands."""
-    text = re.sub(r"\\s+", " ", str(command or "").strip().lower())
+    """Return a safe Android intent or app launch for a voice command."""
+    text = re.sub(r"\s+", " ", str(command or "").strip().lower())
     text = re.sub(r"^(jarvis|ஜார்விஸ்)[, ]*", "", text)
-    for aliases, action, fallback, uri, response in DEVICE_ACTIONS:
+    for aliases, action, fallback, uri, package, response in DEVICE_ACTIONS:
         if any(alias in text for alias in aliases):
             return {
                 "action": action,
                 "fallback": fallback,
                 "uri": uri,
+                "package": package,
                 "response": response,
+            }
+    for aliases, package, name in GAME_PACKAGES:
+        if any(alias in text for alias in aliases):
+            return {
+                "package": package,
+                "uri": None,
+                "response": name + " திறக்கப்படுகிறது.",
             }
     return None
 
@@ -67,11 +92,22 @@ def _launch_android_intent(spec):
     if autoclass is None:
         raise RuntimeError("Android Java bridge is unavailable")
     activity = autoclass("org.kivy.android.PythonActivity").mActivity
+
+    package = spec.get("package")
+    if package:
+        intent = activity.getPackageManager().getLaunchIntentForPackage(package)
+        if intent is not None:
+            activity.startActivity(intent)
+            return
+        if not spec.get("uri"):
+            raise RuntimeError("Requested app is not installed: " + package)
+
     Intent = autoclass("android.content.Intent")
-    intent = Intent(spec["action"])
+    intent = Intent(spec.get("action") or Intent.ACTION_VIEW)
     if spec.get("uri"):
         Uri = autoclass("android.net.Uri")
-        intent = Intent(spec["action"], Uri.parse(spec["uri"]))
+        intent = Intent(spec.get("action") or Intent.ACTION_VIEW,
+                        Uri.parse(spec["uri"]))
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try:
         activity.startActivity(intent)
@@ -98,7 +134,7 @@ def execute_voice_command(command):
                 "status": "DEVICE_ACTION_EXECUTED",
                 "execution_status": "EXECUTED",
                 "answer": action["response"],
-                "action": action["action"],
+                "action": action.get("action", "LAUNCH_APP"),
             }
         except Exception as exc:
             return {
@@ -108,8 +144,9 @@ def execute_voice_command(command):
             }
 
     try:
+        from .legendary_brain import LegendaryBrain
         from jarvis import chat
-        answer = chat(command)
+        answer = LegendaryBrain(chat).ask(command)
         return {
             "status": "AI_RESPONSE",
             "execution_status": "EXECUTED",

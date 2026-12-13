@@ -8,7 +8,7 @@ import urllib.error
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data"
+DATA = Path(os.environ.get("JARVIS_DATA_DIR", str(ROOT / "data"))) / "master_brain"
 
 def _read_key(provider):
     if provider == "gemini":

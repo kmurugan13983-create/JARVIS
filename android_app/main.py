@@ -232,12 +232,13 @@ class JARVIS(App):
 
     def _run_brain(self, message, source):
         try:
-            if source == "voice":
-                from modules.master_brain import execute_voice_command
-                result = execute_voice_command(message)
-                answer = result.get("answer", result.get("message", "பதில் கிடைக்கவில்லை."))
-            else:
-                answer = self._get_engine().chat(message)
+            # Text and voice share the same JARVIS master-brain entry point.
+            from modules.master_brain import execute_voice_command
+            result = execute_voice_command(message)
+            answer = result.get(
+                "answer",
+                result.get("message", "பதில் கிடைக்கவில்லை.")
+            )
             answer = str(answer or "பதில் கிடைக்கவில்லை.")
         except Exception as exc:
             answer = "JARVIS பிழை: " + type(exc).__name__ + ": " + str(exc)[:240]

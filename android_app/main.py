@@ -153,6 +153,12 @@ class JARVIS(App):
                 content = item.get("content", "")
                 if content:
                     self._add_message(role, str(content), scroll=False)
+            if not engine.config.get("gemini_api_key") and not engine.config.get("api_key"):
+                self._add_message(
+                    "assistant",
+                    "AI சேவையை இணைக்க ⚙ Settings-ல் Gemini அல்லது OpenRouter API key அமைக்கவும்.",
+                    scroll=False
+                )
             self._scroll_bottom()
         except Exception as exc:
             self.status.text = "Memory: " + str(exc)[:70]

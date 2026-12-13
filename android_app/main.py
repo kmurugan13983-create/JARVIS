@@ -45,6 +45,7 @@ MUTED = (0.58, 0.66, 0.77, 1)
 class JARVIS(App):
     def build(self):
         self.title = "JARVIS AI"
+        os.environ["JARVIS_DATA_DIR"] = str(Path(self.user_data_dir) / "jarvis")
         Window.clearcolor = BG
         self.power = False
         self.busy = False

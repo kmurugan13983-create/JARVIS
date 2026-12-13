@@ -55,6 +55,9 @@ def speak(message):
 
 
 def read_gemini_key():
+    configured = str(config.get("gemini_api_key", "")).strip()
+    if configured:
+        return configured
     try:
         return GEMINI_KEY.read_text().strip()
     except Exception:
@@ -65,15 +68,9 @@ def get_openrouter_key():
     if key:
         return key
 
-    key = getpass("Paste OpenRouter API Key: ").strip()
-
-    if not key.startswith("sk-or-"):
-        print("Invalid OpenRouter key format")
-        return ""
-
-    config["api_key"] = key
-    save(CONFIG, config)
-    return key
+    # Android UI supplies credentials through the in-app Settings screen.
+    # Never block an Android worker thread with a terminal getpass prompt.
+    return ""
 
 def http_post(url, payload, headers):
     req = urllib.request.Request(

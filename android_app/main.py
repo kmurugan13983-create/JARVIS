@@ -19,7 +19,7 @@ if str(APP_DIR) not in sys.path:
 class JARVIS(App):
 
     def build(self):
-        self.title = "JARVIS PRO ULTRA"
+        self.title = "JARVIS"
         # Voice assistant starts automatically when the app opens.
         self.power = True
         self.busy = False
@@ -31,7 +31,7 @@ class JARVIS(App):
         )
 
         root.add_widget(Label(
-            text="[b]JARVIS PRO ULTRA[/b]",
+            text="[b]JARVIS[/b]",
             markup=True,
             font_size="28sp",
             size_hint_y=None,
@@ -98,6 +98,7 @@ class JARVIS(App):
     def on_voice_ready(self):
         def begin(dt):
             if self.power:
+                self.listen_button.disabled = False
                 self.status.text = "JARVIS ON - பேசுங்கள் சார்."
                 self.say("வணக்கம் சார். JARVIS தயாராக உள்ளது. பேசுங்கள்.")
         Clock.schedule_once(begin, 0)

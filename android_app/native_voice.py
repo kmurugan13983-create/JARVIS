@@ -8,9 +8,10 @@ except Exception:
     NATIVE_AVAILABLE = False
 
 class NativeVoice:
-    def __init__(self, on_result, on_error=None):
+    def __init__(self, on_result, on_error=None, on_ready=None):
         self.on_result = on_result
         self.on_error = on_error or (lambda msg: None)
+        self.on_ready = on_ready or (lambda: None)
         self.activity = None
         self.recognizer = None
         self.tts = None
@@ -144,10 +145,15 @@ class NativeVoice:
                 def onInit(self, status):
                     try:
                         if status == 0:
-                            owner.tts.setLanguage(
+                            language_status = owner.tts.setLanguage(
                                 owner.Locale.forLanguageTag("ta-IN")
                             )
+                            if language_status < 0:
+                                raise RuntimeError(
+                                    "Tamil TextToSpeech language data is unavailable"
+                                )
                             owner.ready = True
+                            owner.on_ready()
                     except Exception as exc:
                         owner.on_error(str(exc))
 

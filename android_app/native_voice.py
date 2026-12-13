@@ -66,13 +66,9 @@ class NativeVoice:
                 'android.speech.tts.TextToSpeech'
             )
 
-            if not SpeechRecognizer.isRecognitionAvailable(
-                self.activity
-            ):
-                raise RuntimeError(
-                    "Android speech recognition unavailable"
-                )
-
+            # Keep TTS initialization independent from speech-recognition
+            # availability so spoken replies still work if no recognizer service
+            # is installed on the device.
             self.recognizer = SpeechRecognizer.createSpeechRecognizer(
                 self.activity
             )
@@ -155,6 +151,8 @@ class NativeVoice:
                                 pending = owner.pending_speech
                                 owner.pending_speech = None
                                 owner.speak(pending)
+                        else:
+                            owner.on_error("Android TextToSpeech initialization failed.")
                     except Exception as exc:
                         owner.on_error(str(exc))
 

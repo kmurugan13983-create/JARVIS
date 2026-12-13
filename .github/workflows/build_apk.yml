@@ -151,6 +151,16 @@ jobs:
           print("PASS: Stable Android build-tools selection enabled")
           PATCH
 
+      - name: Bundle Tamil UI font
+        run: |
+          set -euo pipefail
+          mkdir -p android_app/assets
+          curl -fL --retry 3 \
+            "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanstamil/NotoSansTamil%5Bwdth%2Cwght%5D.ttf" \
+            -o android_app/assets/NotoSansTamil-Regular.ttf
+          test -s android_app/assets/NotoSansTamil-Regular.ttf
+          echo "PASS: Tamil font bundled"
+
       - name: Build Android APK
         env:
           YES: "1"

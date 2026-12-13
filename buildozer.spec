@@ -1,11 +1,11 @@
 [app]
 p4a.branch = develop
-title = JARVIS
+title = JARVIS AI
 package.name = jarvis
 package.domain = org.jarvis
 source.dir = android_app
 source.include_exts = py,png,jpg,kv,atlas,json,sh,ttf
-version = 1.0.0
+version = 2.0.0
 requirements = python3==3.11.0,kivy,pyjnius,hostpython3==3.11.0
 orientation = portrait
 fullscreen = 0

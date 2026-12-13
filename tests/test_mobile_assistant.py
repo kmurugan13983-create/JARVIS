@@ -39,6 +39,14 @@ class MobileAssistantRoutingTests(unittest.TestCase):
             "android.settings.ACCESSIBILITY_SETTINGS",
         )
 
+    def test_maps_launches_native_app(self):
+        action = resolve_device_action("open google maps")
+        self.assertEqual(action["package"], "com.google.android.apps.maps")
+
+    def test_free_fire_game_package(self):
+        action = resolve_device_action("open free fire max")
+        self.assertEqual(action["package"], "com.dts.freefiremax")
+
     def test_general_settings_intent(self):
         self.assertEqual(
             resolve_device_action("அமைப்புகள் திற")["action"],

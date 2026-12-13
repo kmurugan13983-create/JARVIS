@@ -10,6 +10,8 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.button import Button
 from kivy.uix.switch import Switch
+from kivy.uix.textinput import TextInput
+from kivy.uix.popup import Popup
 
 APP_DIR = Path(__file__).resolve().parent
 if str(APP_DIR) not in sys.path:
@@ -80,6 +82,14 @@ class JARVIS(App):
         )
         root.add_widget(self.close_button)
 
+        self.ai_setup_button = Button(
+            text="AI SETTINGS",
+            size_hint_y=None,
+            height=dp(48)
+        )
+        self.ai_setup_button.bind(on_release=self.show_ai_setup)
+        root.add_widget(self.ai_setup_button)
+
         self.voice = None
 
         try:
@@ -94,6 +104,82 @@ class JARVIS(App):
             self.status.text = "Voice initialization: " + str(exc)
 
         return root
+
+    def show_ai_setup(self, *args):
+        content = BoxLayout(
+            orientation="vertical",
+            padding=dp(14),
+            spacing=dp(10)
+        )
+        content.add_widget(Label(
+            text="API keys are stored only in this app's private storage.",
+            size_hint_y=None,
+            height=dp(44)
+        ))
+        gemini_input = TextInput(
+            hint_text="Gemini API key (optional)",
+            password=True,
+            multiline=False,
+            size_hint_y=None,
+            height=dp(48)
+        )
+        openrouter_input = TextInput(
+            hint_text="OpenRouter API key (optional)",
+            password=True,
+            multiline=False,
+            size_hint_y=None,
+            height=dp(48)
+        )
+        content.add_widget(gemini_input)
+        content.add_widget(openrouter_input)
+
+        buttons = BoxLayout(
+            size_hint_y=None,
+            height=dp(48),
+            spacing=dp(8)
+        )
+        popup = Popup(
+            title="JARVIS AI SETUP",
+            content=content,
+            size_hint=(0.92, 0.55),
+            auto_dismiss=False
+        )
+
+        def save_keys(*_):
+            gemini_key = gemini_input.text.strip()
+            openrouter_key = openrouter_input.text.strip()
+            if not gemini_key and not openrouter_key:
+                self.status.text = "API key உள்ளிடப்படவில்லை."
+                return
+            if gemini_key and len(gemini_key) < 20:
+                self.status.text = "Gemini API key சரிபார்க்கவும்."
+                return
+            if openrouter_key and not openrouter_key.startswith("sk-or-"):
+                self.status.text = "OpenRouter API key சரிபார்க்கவும்."
+                return
+            try:
+                from jarvis import GEMINI_KEY, CONFIG, config, save
+                if gemini_key:
+                    GEMINI_KEY.parent.mkdir(parents=True, exist_ok=True)
+                    GEMINI_KEY.write_text(gemini_key, encoding="utf-8")
+                    os.chmod(GEMINI_KEY, 0o600)
+                if openrouter_key:
+                    config["api_key"] = openrouter_key
+                    save(CONFIG, config)
+                popup.dismiss()
+                self.status.text = "JARVIS AI அமைப்பு சேமிக்கப்பட்டது."
+                self.say("AI அமைப்பு சேமிக்கப்பட்டது சார்.")
+            except Exception as exc:
+                self.status.text = "AI setup error: " + str(exc)[:100]
+
+        save_button = Button(text="SAVE")
+        save_button.bind(on_release=save_keys)
+        cancel_button = Button(text="CANCEL")
+        cancel_button.bind(on_release=lambda *_: popup.dismiss())
+        buttons.add_widget(save_button)
+        buttons.add_widget(cancel_button)
+        content.add_widget(buttons)
+        popup.open()
 
     def on_voice_ready(self):
         def begin(dt):

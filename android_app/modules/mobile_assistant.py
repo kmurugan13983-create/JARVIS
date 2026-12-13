@@ -120,11 +120,68 @@ def _launch_android_intent(spec):
         activity.startActivity(intent)
 
 
+def _remember_request(command):
+    low = command.lower()
+    markers = (
+        "remember that", "remember", "நினைவில் வைத்துக்கொள்",
+        "நினைவில் வச்சுக்கோ", "நினைவில் வை", "மறக்காதே",
+    )
+    for marker in markers:
+        position = low.find(marker)
+        if position >= 0:
+            topic = command[position + len(marker):].strip(" .,:;-")
+            if topic:
+                from .knowledge_brain import learn
+                learn(topic, "நீங்கள் நினைவில் வைக்கச் சொன்னது: " + topic)
+                return topic
+    return None
+
+
+def _expert_prompt(command):
+    low = command.lower()
+    if any(x in low for x in ("gaming", "game", "roblox", "விளையாட்டு", "கேம்")):
+        return "Act as JARVIS Gaming Super Brain. Give practical game guidance in the user's language. Request: " + command
+    if any(x in low for x in ("youtube", "யூடியூப்", "shorts", "thumbnail")):
+        return "Act as JARVIS YouTube Creator. Produce usable ideas, scripts and SEO in the user's language. Request: " + command
+    if any(x in low for x in ("python", "program", "code", "coding", "ப்ரோகிராம்", "கோடு")):
+        return "Act as JARVIS Programming Expert. Give safe, tested, complete steps and preserve existing files. Request: " + command
+    if any(x in low for x in ("hacking", "hack", "ஹேக்கிங்")):
+        return "Act only as a legal defensive cybersecurity tutor. Do not facilitate unauthorized access. Request: " + command
+    if any(x in low for x in ("track someone", "track phone", "யாரையாவது கண்காணி", "போனை ட்ராக்")):
+        return "Explain consent-based location sharing only. Never claim to secretly track a person or device. Request: " + command
+    return command
+
+
 def execute_voice_command(command):
-    """Execute safe device intents; send all other requests to JARVIS AI."""
+    """Execute safe Android actions and route other voice requests to JARVIS."""
     command = str(command or "").strip()
     if not command:
         return {"status": "INVALID_INPUT", "answer": "கட்டளை கிடைக்கவில்லை."}
+
+    low = command.lower()
+    if any(x in low for x in ("jarvis status", "system status", "நிலைமை", "ஜார்விஸ் நிலை")):
+        try:
+            from .legendary_brain import LegendaryBrain
+            from .knowledge_brain import knowledge_count
+            from jarvis import chat
+            status = LegendaryBrain(chat).status()
+            return {
+                "status": "STATUS_READY",
+                "execution_status": "EXECUTED",
+                "answer": "JARVIS இயங்குகிறது. நினைவுப் பதிவுகள்: {}. Offline அறிவுப் பதிவுகள்: {}.".format(
+                    status["memory_records"], knowledge_count()
+                ),
+            }
+        except Exception as exc:
+            return {"status": "STATUS_ERROR", "answer": "நிலை அறிக்கை கிடைக்கவில்லை: " + str(exc)[:150]}
+
+    remembered = _remember_request(command)
+    if remembered:
+        return {
+            "status": "MEMORY_SAVED",
+            "execution_status": "EXECUTED",
+            "answer": "சரி சார். இதை JARVIS நினைவகத்தில் சேமித்துவிட்டேன்: " + remembered,
+        }
 
     action = resolve_device_action(command)
     if action:
@@ -146,7 +203,7 @@ def execute_voice_command(command):
     try:
         from .legendary_brain import LegendaryBrain
         from jarvis import chat
-        answer = LegendaryBrain(chat).ask(command)
+        answer = LegendaryBrain(chat).ask(_expert_prompt(command))
         return {
             "status": "AI_RESPONSE",
             "execution_status": "EXECUTED",

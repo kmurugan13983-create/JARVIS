@@ -8,10 +8,13 @@ except Exception:
     NATIVE_AVAILABLE = False
 
 class NativeVoice:
-    def __init__(self, on_result, on_error=None, on_ready=None):
+    def __init__(self, on_result, on_error=None, on_ready=None, on_speech_done=None):
         self.on_result = on_result
         self.on_error = on_error or (lambda msg: None)
         self.on_ready = on_ready or (lambda: None)
+        self.on_speech_done = on_speech_done or (lambda: None)
+        self.utterance_listener = None
+        self._utterance_id = 0
         self.activity = None
         self.recognizer = None
         self.tts = None
@@ -157,10 +160,34 @@ class NativeVoice:
                     except Exception as exc:
                         owner.on_error(str(exc))
 
+            class ProgressListener(PythonJavaClass):
+                __javainterfaces__ = [
+                    'android/speech/tts/UtteranceProgressListener'
+                ]
+                __javacontext__ = 'app'
+
+                @java_method('(Ljava/lang/String;)V')
+                def onStart(self, utterance_id):
+                    pass
+
+                @java_method('(Ljava/lang/String;)V')
+                def onDone(self, utterance_id):
+                    owner.on_speech_done()
+
+                @java_method('(Ljava/lang/String;I)V')
+                def onError(self, utterance_id, error_code):
+                    owner.on_error(
+                        "TextToSpeech error: " + str(error_code)
+                    )
+
             self.tts_listener = TTSListener()
+            self.utterance_listener = ProgressListener()
             self.tts = self.TextToSpeech(
                 self.activity,
                 self.tts_listener
+            )
+            self.tts.setOnUtteranceProgressListener(
+                self.utterance_listener
             )
 
         except Exception as exc:
@@ -207,10 +234,12 @@ class NativeVoice:
             self.on_error("Tamil TextToSpeech not ready.")
             return
         try:
+            self._utterance_id += 1
             self.tts.speak(
                 str(message),
                 self.TextToSpeech.QUEUE_FLUSH,
-                None
+                None,
+                "jarvis_{}".format(self._utterance_id)
             )
         except Exception as exc:
             self.on_error(str(exc))

@@ -7,7 +7,6 @@ import urllib.parse
 import subprocess
 import re
 from pathlib import Path
-from getpass import getpass
 
 ROOT = Path(os.environ.get("JARVIS_DATA_DIR", str(Path.home() / ".config" / "jarvis")))
 CONFIG = ROOT / "config.json"
@@ -61,19 +60,10 @@ def read_gemini_key():
         return ""
 
 def get_openrouter_key():
-    key = config.get("api_key", "")
-    if key:
-        return key
-
-    key = getpass("Paste OpenRouter API Key: ").strip()
-
-    if not key.startswith("sk-or-"):
-        print("Invalid OpenRouter key format")
-        return ""
-
-    config["api_key"] = key
-    save(CONFIG, config)
-    return key
+    # Android apps cannot use terminal getpass prompts. Configure the key
+    # in the app-private config file before selecting this provider.
+    key = str(config.get("api_key", "")).strip()
+    return key if key.startswith("sk-or-") else ""
 
 def http_post(url, payload, headers):
     req = urllib.request.Request(

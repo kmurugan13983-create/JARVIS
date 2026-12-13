@@ -13,7 +13,7 @@ class NativeVoice:
         self.on_error = on_error or (lambda msg: None)
         self.on_ready = on_ready or (lambda: None)
         self.on_speech_done = on_speech_done or (lambda: None)
-        self.utterance_listener = None
+        self._speech_timer = None
         self._utterance_id = 0
         self.activity = None
         self.recognizer = None
@@ -160,34 +160,10 @@ class NativeVoice:
                     except Exception as exc:
                         owner.on_error(str(exc))
 
-            class ProgressListener(PythonJavaClass):
-                __javainterfaces__ = [
-                    'android/speech/tts/UtteranceProgressListener'
-                ]
-                __javacontext__ = 'app'
-
-                @java_method('(Ljava/lang/String;)V')
-                def onStart(self, utterance_id):
-                    pass
-
-                @java_method('(Ljava/lang/String;)V')
-                def onDone(self, utterance_id):
-                    owner.on_speech_done()
-
-                @java_method('(Ljava/lang/String;)V')
-                def onError(self, utterance_id):
-                    owner.on_error(
-                        "TextToSpeech error for " + str(utterance_id)
-                    )
-
             self.tts_listener = TTSListener()
-            self.utterance_listener = ProgressListener()
             self.tts = self.TextToSpeech(
                 self.activity,
                 self.tts_listener
-            )
-            self.tts.setOnUtteranceProgressListener(
-                self.utterance_listener
             )
 
         except Exception as exc:
@@ -234,17 +210,32 @@ class NativeVoice:
             self.on_error("Tamil TextToSpeech not ready.")
             return
         try:
+            if self._speech_timer is not None:
+                self._speech_timer.cancel()
             self._utterance_id += 1
+            text = str(message)
             self.tts.speak(
-                str(message),
+                text,
                 self.TextToSpeech.QUEUE_FLUSH,
                 None,
                 "jarvis_{}".format(self._utterance_id)
             )
+            # Android TTS exposes completion through an abstract Java class,
+            # which Pyjnius cannot safely implement as a Python interface.
+            # Use a conservative duration estimate and cancel it on Stop/new speech.
+            delay = max(2.0, min(240.0, len(text) / 8.0 + 1.5))
+            self._speech_timer = threading.Timer(
+                delay, self.on_speech_done
+            )
+            self._speech_timer.daemon = True
+            self._speech_timer.start()
         except Exception as exc:
             self.on_error(str(exc))
 
     def stop(self):
+        if self._speech_timer is not None:
+            self._speech_timer.cancel()
+            self._speech_timer = None
         try:
             if self.recognizer is not None:
                 self.recognizer.stopListening()

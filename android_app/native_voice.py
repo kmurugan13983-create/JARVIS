@@ -157,6 +157,10 @@ class NativeVoice:
                                 )
                             owner.ready = True
                             owner.on_ready()
+                        else:
+                            owner.on_error(
+                                "Android TextToSpeech initialization failed: " + str(status)
+                            )
                     except Exception as exc:
                         owner.on_error(str(exc))
 

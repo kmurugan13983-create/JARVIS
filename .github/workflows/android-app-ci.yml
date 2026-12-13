@@ -1,0 +1,22 @@
+name: JARVIS Android App CI
+
+on:
+  push:
+    branches: [main, mobile-app-integration]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Android Python sources
+        run: python -m compileall -q android_app
+      - name: Run mobile assistant tests
+        run: python -m unittest discover -s tests -v

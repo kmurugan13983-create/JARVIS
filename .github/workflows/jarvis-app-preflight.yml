@@ -48,9 +48,11 @@ jobs:
           from pathlib import Path
           main = Path("android_app/main.py").read_text(encoding="utf-8")
           voice = Path("android_app/native_voice.py").read_text(encoding="utf-8")
+          bridge = Path("android_app/modules/app_integration.py").read_text(encoding="utf-8")
           for token in ("send_text", "start_listening", "power_change",
-                        "open_settings", "open_features", "execute_voice_command"):
+                        "open_settings", "open_features", "app_integration"):
               assert token in main, "missing app integration: " + token
+          assert "execute_voice_command" in bridge
           for token in ("RECORD_AUDIO", "SpeechRecognizer", "TextToSpeech"):
               assert token in voice, "missing native voice support: " + token
           print("PASS: Chat, voice, power, settings and JARVIS brain hooks")

@@ -1,0 +1,84 @@
+name: JARVIS Android Build Verification
+
+on:
+  push:
+    branches:
+      - mobile-app-integration
+
+jobs:
+  build-check:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Android build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip openjdk-17-jdk \
+            build-essential autoconf automake \
+            libtool pkg-config zlib1g-dev \
+            libncurses5-dev libncursesw5-dev \
+            libtinfo6 cmake libffi-dev libssl-dev
+
+      - name: Install Buildozer
+        run: |
+          python -m pip install --upgrade pip
+          pip install buildozer cython==0.29.36
+
+      - name: Patch Buildozer stable Android SDK selection
+        run: |
+          python3 - <<'PATCH'
+          from pathlib import Path
+          import buildozer.targets.android as android
+
+          p = Path(android.__file__)
+          s = p.read_text()
+          old = "latest_v_build_tools = sorted(available_v_build_tools)[-1]"
+          new = '''latest_v_build_tools = sorted(
+                      v for v in available_v_build_tools
+                      if not any(tag in str(v).lower() for tag in ("rc", "preview", "alpha", "beta"))
+                  )[-1]'''
+          if old not in s:
+              raise SystemExit("Buildozer SDK selection pattern not found")
+          p.write_text(s.replace(old, new, 1))
+          print("PASS: Stable Android build-tools selection enabled")
+          PATCH
+
+      - name: Build Android app package for verification only
+        run: buildozer android debug
+
+      - name: Verify package integrity (do not publish)
+        run: |
+          python3 - <<'PY'
+          import glob
+          import zipfile
+
+          apks = glob.glob("bin/*.apk")
+          if len(apks) != 1:
+              raise SystemExit(f"Expected one verification package, found {len(apks)}")
+          apk = apks[0]
+          with zipfile.ZipFile(apk) as archive:
+              names = archive.namelist()
+              if "AndroidManifest.xml" not in names:
+                  raise SystemExit("AndroidManifest.xml missing")
+              if not any(name.endswith(".dex") for name in names):
+                  raise SystemExit("DEX bytecode missing")
+              bad = archive.testzip()
+              if bad:
+                  raise SystemExit("Corrupt archive entry: " + bad)
+          print("PASS: Android app package built and archive integrity verified")
+          print("Verification-only output:", apk)
+          PY

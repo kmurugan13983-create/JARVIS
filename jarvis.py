@@ -261,56 +261,16 @@ def save_chat(question, answer):
 
 
 def chat(question):
-    from modules.knowledge_brain import offline_answer, learn
+    from modules.master_knowledge_engine import answer_question
 
-    question = str(question).strip()
-    if not question:
-        return "சார், உங்கள் கேள்வியைச் சொல்லுங்கள்."
-
-    # BRAIN 1: OFFLINE KNOWLEDGE
-    known = offline_answer(question)
-    if known:
-        return known
-
-    # Offline mode: never pretend to know unknown information
-    if config.get("offline", False):
-        return (
-            "சார், இந்தக் கேள்விக்கான பதில் Offline Database-ல் இல்லை. "
-            "Internet AI பயன்படுத்த Offline Mode-ஐ OFF செய்யுங்கள்."
-        )
-
-    # BRAIN 2: AI ENGINE
-    try:
-        answer = ask_ai(question)
-
-        if answer and not answer.startswith((
-            "Gemini Error:", "OpenRouter Error:",
-            "No available", "Offline Mode"
-        )):
-            save_chat(question, answer)
-            learn(question, answer)
-            return answer
-    except Exception as e:
-        print("AI Brain Error:", str(e)[:200])
-
-    # BRAIN 3: INTERNET SEARCH FALLBACK
-    try:
-        findings = search(question)
-
-        if findings and not findings.startswith(
-            ("Search Error:", "No search results")
-        ):
-            return (
-                "சார், AI தற்போது கிடைக்கவில்லை. "
-                "இணையத் தேடல் முடிவுகள் இதோ:\n" + findings
-            )
-    except Exception as e:
-        print("Search fallback error:", str(e)[:200])
-
-    return (
-        "மன்னிக்கவும் சார். தற்போது Offline Knowledge, "
-        "AI மற்றும் Internet Search மூன்றிலும் பதில் கிடைக்கவில்லை."
+    return answer_question(
+        question=question,
+        offline=config.get("offline", False),
+        ai_function=ask_ai,
+        save_function=save_chat,
+        search_function=search,
     )
+
 
 def voice():
     for attempt in range(2):
@@ -819,7 +779,3 @@ if __name__ == "__main__":
         print("\nJARVIS: Goodbye Sir. Shutting down safely.")
     except EOFError:
         print("\nJARVIS: Input closed. Goodbye Sir.")
-
-
-
-print("\n===== JARVIS PRO ULTRA =====\n1. TEXT AI\n2. VOICE AI\n3. CHANGE AI PROVIDER\n4. INTERNET SEARCH\n5. ANDROID CONTROL\n6. GAMING SUPER BRAIN\n7. YOUTUBE CREATOR ASSISTANT\n8. LONG-TERM MEMORY\n9. SYSTEM DIAGNOSTICS\n10. OFFLINE MODE ON/OFF\n11. EXIT\n12. JARVIS INFINITY X LEGENDARY\n13. AUTO GAME CREATOR\n14. UNIVERSAL AUTO GAMING\n15. VOICE SYSTEM CONTROL\n16. PHONE TRACKER HUB\n17. AUTO ENGINE INSTALLER\n18. ADVANCED FEATURES HUB\n19. APP CONTROL CENTER\n20. ANDROID APP CREATOR\n21. APP INSTALL / UNINSTALL MANAGER\n22. ACCOUNT MANAGEMENT CENTER\n23. AI MULTI-BRAIN CENTER\n24. SMART COMMAND ROUTER\n25. AUTOMATIC ERROR DETECTOR\n26. APK BUILD FAILURE ANALYZER\n27. SELF-LEARNING KNOWLEDGE BASE\n28. SMART NOTIFICATION CENTER\n29. FILE & STORAGE MANAGER\n30. SECURITY & PERMISSION CENTER\n31. AUTO BACKUP & RESTORE\n32. TASK AUTOMATION CENTER\n")

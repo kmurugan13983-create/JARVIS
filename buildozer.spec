@@ -15,7 +15,7 @@ package.name = jarvisultra
 package.domain = com.jarvis
 
 # (str) Source code where the main.py live
-source.dir = .
+source.dir = android_app
 
 # (list) Source files to include (leave empty to include all the files)
 source.include_exts = py,png,jpg,kv,atlas
@@ -42,7 +42,9 @@ version = 0.1
 
 # (list) Application requirements
 # comma separated e.g. requirements = sqlite3,kivy
-requirements = python3,kivy
+requirements = python3,kivy,pyjnius
+
+android.permissions = INTERNET, RECORD_AUDIO
 
 # (str) Custom source folders for requirements
 # Sets custom source for any requirements with recipes

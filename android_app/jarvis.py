@@ -7,12 +7,12 @@ import urllib.parse
 import subprocess
 import re
 from pathlib import Path
-from getpass import getpass
 
 ROOT = Path(os.environ.get("JARVIS_DATA_DIR", str(Path.home() / ".config" / "jarvis")))
 CONFIG = ROOT / "config.json"
 MEMORY = ROOT / "memory.json"
 GEMINI_KEY = ROOT / "gemini_key"
+OPENROUTER_KEY = ROOT / "openrouter_key"
 
 ROOT.mkdir(parents=True, exist_ok=True)
 os.chmod(ROOT, 0o700)
@@ -60,20 +60,68 @@ def read_gemini_key():
     except Exception:
         return ""
 
+def write_secret(path, key):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(key.strip())
+    os.chmod(path, 0o600)
+
+
+def get_provider_settings():
+    legacy_key = config.get("api_key", "")
+    return {
+        "provider": config.get("provider", "auto"),
+        "gemini_configured": bool(read_gemini_key()),
+        "openrouter_configured": bool(
+            OPENROUTER_KEY.exists() or legacy_key
+        ),
+    }
+
+
+def save_provider_settings(provider, gemini_key="", openrouter_key=""):
+    provider = str(provider).strip().lower()
+
+    if provider not in ("auto", "gemini", "openrouter"):
+        raise ValueError("Invalid AI provider")
+
+    gemini_key = str(gemini_key).strip()
+    openrouter_key = str(openrouter_key).strip()
+
+    if openrouter_key and not openrouter_key.startswith("sk-or-"):
+        raise ValueError("OpenRouter key must start with sk-or-")
+
+    if gemini_key:
+        write_secret(GEMINI_KEY, gemini_key)
+
+    if openrouter_key:
+        write_secret(OPENROUTER_KEY, openrouter_key)
+
+    # Migrate an older OpenRouter key without displaying it.
+    legacy_key = config.get("api_key", "")
+    if legacy_key and not OPENROUTER_KEY.exists():
+        write_secret(OPENROUTER_KEY, legacy_key)
+
+    config.pop("api_key", None)
+    config["provider"] = provider
+    save(CONFIG, config)
+
+
 def get_openrouter_key():
-    key = config.get("api_key", "")
+    try:
+        key = OPENROUTER_KEY.read_text().strip()
+        if key:
+            return key
+    except Exception:
+        pass
+
+    # Backward compatibility with older configuration.
+    key = config.get("api_key", "").strip()
     if key:
+        write_secret(OPENROUTER_KEY, key)
+        config.pop("api_key", None)
+        save(CONFIG, config)
         return key
 
-    key = getpass("Paste OpenRouter API Key: ").strip()
-
-    if not key.startswith("sk-or-"):
-        print("Invalid OpenRouter key format")
-        return ""
-
-    config["api_key"] = key
-    save(CONFIG, config)
-    return key
+    return ""
 
 def http_post(url, payload, headers):
     req = urllib.request.Request(

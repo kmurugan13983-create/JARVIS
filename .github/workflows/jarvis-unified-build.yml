@@ -1,0 +1,97 @@
+name: JARVIS Unified Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+
+      - name: Install Android build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip build-essential \
+            autoconf automake libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev \
+            libtinfo6 cmake libffi-dev libssl-dev
+
+      - name: Install Buildozer
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install legacy-cgi setuptools cython==0.29.34
+          python -m pip install git+https://github.com/kivy/buildozer
+
+      - name: Validate JARVIS Python files
+        run: |
+          python -m compileall -q android_app
+          git diff --check
+
+      - name: Select stable Android build tools
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import buildozer.targets.android as android
+
+          p = Path(android.__file__)
+          s = p.read_text()
+          old = "latest_v_build_tools = sorted(available_v_build_tools)[-1]"
+          new = """latest_v_build_tools = sorted(
+              v for v in available_v_build_tools
+              if not any(tag in str(v).lower()
+                         for tag in ("rc", "preview", "alpha", "beta"))
+          )[-1]"""
+          if old in s:
+              p.write_text(s.replace(old, new, 1))
+              print("PASS: stable SDK selection patched")
+          else:
+              print("INFO: SDK selection code already differs; continuing")
+          PY
+
+      - name: Clean build directories
+        run: |
+          rm -rf .buildozer bin
+          mkdir -p bin
+
+      - name: Build JARVIS for Android
+        run: |
+          buildozer -v android debug
+
+      - name: Verify APK output
+        run: |
+          set -e
+          ls -lh bin/*.apk
+          test -s "$(find bin -maxdepth 1 -name '*.apk' -print -quit)"
+          echo "PASS: APK generated"
+
+      - name: Upload JARVIS APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-UNIFIED-APK
+          path: bin/*.apk
+          if-no-files-found: error
+          retention-days: 14

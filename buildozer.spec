@@ -18,7 +18,7 @@ package.domain = com.jarvis
 source.dir = android_app
 
 # (list) Source files to include (leave empty to include all the files)
-source.include_exts = py,png,jpg,kv,atlas
+source.include_exts = py,png,jpg,jpeg,webp,kv,atlas,json,txt,ttf,otf,mp3,wav
 
 # (list) List of inclusions using pattern matching
 #source.include_patterns = assets/*,images/*.png
@@ -293,7 +293,6 @@ android.accept_sdk_license = True
 
 # (list) The Android archs to build for, choices: armeabi-v7a, arm64-v8a, x86, x86_64
 # In past, was `android.arch` as we weren't supporting builds for multiple archs at the same time.
-android.archs = arm64-v8a, armeabi-v7a
 
 # (int) overrides automatic versionCode computation (used in build.gradle)
 # this is not the same as app version and should only be edited if you know what you're doing
@@ -431,6 +430,13 @@ ios.codesign.allowed = false
 # This option should be defined along with `app_url` and `display_image_url` options.
 #ios.manifest.full_size_image_url =
 
+
+p4a.branch = develop
+android.api = 36
+android.minapi = 24
+android.ndk = 29
+android.ndk_api = 24
+android.archs = arm64-v8a, armeabi-v7a
 
 [buildozer]
 

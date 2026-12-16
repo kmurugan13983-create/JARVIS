@@ -80,12 +80,19 @@ def process_command(command):
 
     _audit("command_received", {"length": len(command)})
     try:
+        # Main Intelligence Brain resolves the feature intent first.
+        from modules.main_intelligent_brain import process_command as think_command
         from modules.master_brain import execute_voice_command
+
+        intelligence = think_command(command, context={"platform": "android"})
         result = execute_voice_command(command)
         if not isinstance(result, dict):
             result = {"status": "SUCCESS", "answer": str(result)}
+        result["intelligence"] = intelligence
+        result["core"] = "JARVIS MAIN CORE"
         _audit("command_completed", {
             "status": result.get("status", "UNKNOWN"),
+            "feature": intelligence.get("feature") if isinstance(intelligence, dict) else None,
             "route": result.get("route", {}),
         })
         return result

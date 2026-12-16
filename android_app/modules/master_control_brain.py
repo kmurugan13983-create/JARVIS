@@ -6,9 +6,19 @@ _BASE=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _MAP=os.path.join(_BASE,"data","master_control_37_mapping.json")
 
 def list_features():
-    data=slots.SLOTS_1_TO_36
-    return [{"number":int(k),"name":str(v[0])}
-            for k,v in sorted(data.items(),key=lambda x:int(x[0]))]
+    # Use the canonical registry so Feature 37 is included in the Android app.
+    try:
+        from .master_feature_registry import list_features as registry_list
+        return [
+            {"number": int(item["number"]), "name": str(item["name"])}
+            for item in registry_list()
+        ]
+    except Exception:
+        data = slots.SLOTS_1_TO_36
+        return [
+            {"number": int(k), "name": str(v[0])}
+            for k, v in sorted(data.items(), key=lambda x: int(x[0]))
+        ]
 
 def _mapping():
     try:

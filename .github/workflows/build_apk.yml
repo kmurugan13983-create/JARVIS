@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -44,6 +46,15 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install legacy-cgi setuptools cython==0.29.34
           python -m pip install git+https://github.com/kivy/buildozer
+
+      - name: Add Tamil font for Android UI
+        run: |
+          mkdir -p android_app/assets/fonts
+          curl --fail --location --retry 3 \
+            "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanstamil/NotoSansTamil%5Bwght%5D.ttf" \
+            --output android_app/assets/fonts/NotoSansTamil.ttf
+          test -s android_app/assets/fonts/NotoSansTamil.ttf
+          echo "PASS: Tamil font downloaded"
 
       - name: Validate JARVIS Python files
         run: |

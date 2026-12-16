@@ -105,6 +105,13 @@ def save_provider_settings(provider, gemini_key="", openrouter_key=""):
     save(CONFIG, config)
 
 
+
+def set_offline_mode(enabled):
+    """Persist the user's offline/online preference for the Android app."""
+    config["offline"] = bool(enabled)
+    save(CONFIG, config)
+    return config["offline"]
+
 def get_openrouter_key():
     try:
         key = OPENROUTER_KEY.read_text().strip()

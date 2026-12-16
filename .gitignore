@@ -10,3 +10,7 @@ data/
 backup/
 backups/
 *.log
+
+# Include Android JARVIS master knowledge data
+!android_app/data/
+!android_app/data/jarvis_knowledge.json

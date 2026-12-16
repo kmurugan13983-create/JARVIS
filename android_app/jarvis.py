@@ -309,55 +309,26 @@ def save_chat(question, answer):
 
 
 def chat(question):
-    from modules.knowledge_brain import offline_answer, learn
+    from modules.master_knowledge_engine import answer_question
+    from modules.knowledge_brain import learn
 
-    question = str(question).strip()
+    question = str(question or "").strip()
     if not question:
         return "சார், உங்கள் கேள்வியைச் சொல்லுங்கள்."
 
-    # BRAIN 1: OFFLINE KNOWLEDGE
-    known = offline_answer(question)
-    if known:
-        return known
+    def save_answer(q, answer):
+        save_chat(q, answer)
+        try:
+            learn(q, answer)
+        except Exception as exc:
+            print("Knowledge learning error:", str(exc)[:150])
 
-    # Offline mode: never pretend to know unknown information
-    if config.get("offline", False):
-        return (
-            "சார், இந்தக் கேள்விக்கான பதில் Offline Database-ல் இல்லை. "
-            "Internet AI பயன்படுத்த Offline Mode-ஐ OFF செய்யுங்கள்."
-        )
-
-    # BRAIN 2: AI ENGINE
-    try:
-        answer = ask_ai(question)
-
-        if answer and not answer.startswith((
-            "Gemini Error:", "OpenRouter Error:",
-            "No available", "Offline Mode"
-        )):
-            save_chat(question, answer)
-            learn(question, answer)
-            return answer
-    except Exception as e:
-        print("AI Brain Error:", str(e)[:200])
-
-    # BRAIN 3: INTERNET SEARCH FALLBACK
-    try:
-        findings = search(question)
-
-        if findings and not findings.startswith(
-            ("Search Error:", "No search results")
-        ):
-            return (
-                "சார், AI தற்போது கிடைக்கவில்லை. "
-                "இணையத் தேடல் முடிவுகள் இதோ:\n" + findings
-            )
-    except Exception as e:
-        print("Search fallback error:", str(e)[:200])
-
-    return (
-        "மன்னிக்கவும் சார். தற்போது Offline Knowledge, "
-        "AI மற்றும் Internet Search மூன்றிலும் பதில் கிடைக்கவில்லை."
+    return answer_question(
+        question=question,
+        offline=config.get("offline", False),
+        ai_function=ask_ai,
+        save_function=save_answer,
+        search_function=search
     )
 
 def voice():

@@ -326,10 +326,10 @@ class JARVIS(App):
 
     def run_chat(self, question):
         try:
-            from jarvis import chat
-            answer = chat(question)
+            from modules.jarvis_main_core import answer_text
+            answer = answer_text(question)
         except Exception as exc:
-            answer = "JARVIS பிழை: " + type(exc).__name__ + ": " + str(exc)[:220]
+            answer = "JARVIS Main Core பிழை: " + type(exc).__name__ + ": " + str(exc)[:220]
         Clock.schedule_once(lambda dt: self.show_response(answer), 0)
 
     def on_voice_result(self, command):
@@ -357,18 +357,15 @@ class JARVIS(App):
 
     def run_master(self, command):
         try:
-            from modules.master_brain import execute_voice_command
-            result = execute_voice_command(command)
+            from modules.jarvis_main_core import process_command
+            result = process_command(command)
             answer = result.get(
-                "answer", result.get("message", "பதில் கிடைக்கவில்லை.")
+                "answer",
+                result.get("message", result.get("error", "பதில் கிடைக்கவில்லை."))
             )
-            if result.get("status") == "EXECUTION_ERROR":
-                answer = "செயல்படுத்த முடியவில்லை. " + str(
-                    result.get("error", "")
-                )
         except Exception as exc:
             answer = (
-                "Master Brain பிழை: " + type(exc).__name__ + ": "
+                "JARVIS Main Core பிழை: " + type(exc).__name__ + ": "
                 + str(exc)[:200]
             )
         Clock.schedule_once(lambda dt: self.show_response(answer), 0)

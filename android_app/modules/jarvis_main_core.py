@@ -106,27 +106,22 @@ def process_command(command):
 
 
 def answer_text(question):
-    """Use packaged local knowledge before the existing Main Core command route."""
+    """Route Android text chat through Local Knowledge, AI, then Internet Search."""
     question = str(question or "").strip()
     if not question:
         return "சார், உங்கள் கேள்வியைச் சொல்லுங்கள்."
 
-    # Local Knowledge must be checked by the text-chat path first.
-    # This is deliberately local-only: do not call AI or Internet Search here.
+    # jarvis.chat() checks Local Knowledge first, then AI, then Internet Search.
     try:
-        from modules.master_knowledge_engine import local_answer
-        local = local_answer(question)
-        if local:
-            answer, source, confidence = local
-            return (
-                str(answer)
-                + "\\n\\n[Knowledge Source: " + str(source)
-                + " | Confidence: " + str(confidence) + "]"
-            )
+        from jarvis import chat
+        answer = chat(question)
+        if answer:
+            _audit("text_chat_completed", {"length": len(str(answer))})
+            return str(answer)
     except Exception as exc:
-        _audit("local_knowledge_error", {"error": type(exc).__name__})
+        _audit("text_chat_failed", {"error": type(exc).__name__})
 
-    # Preserve the existing Main Core behavior when local knowledge has no match.
+    # Keep the existing Main Core command route as a fallback.
     result = process_command(question)
     return str(result.get("answer") or result.get("message")
                or result.get("error") or "JARVIS பதில் கிடைக்கவில்லை.")

@@ -1,0 +1,105 @@
+"""Single Android entry point for the JARVIS Main Core.
+
+This module joins the Android-packaged Main Brain, 37-feature registry,
+Master Knowledge Engine, AI/chat adapter, and native voice/security boundary.
+Registry entries describe capabilities; they are not proof that every
+hardware/cloud action is implemented or authorized.
+"""
+from pathlib import Path
+import json
+import time
+
+APP_ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = APP_ROOT / "data"
+AUDIT_FILE = DATA_DIR / "core_audit.jsonl"
+
+
+def _audit(event, details=None):
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    record = {
+        "timestamp": int(time.time()),
+        "event": str(event),
+        "details": details or {},
+    }
+    try:
+        with AUDIT_FILE.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def core_status():
+    """Return a truthful integration/availability report without executing actions."""
+    checks = {}
+    errors = {}
+    modules = (
+        "master_brain",
+        "master_control_brain",
+        "master_feature_registry",
+        "master_knowledge_engine",
+        "main_intelligent_brain",
+        "knowledge_brain",
+        "voice_control",
+        "voice_profiles",
+    )
+    for name in modules:
+        try:
+            __import__("modules." + name, fromlist=["*"])
+            checks[name] = True
+        except Exception as exc:
+            checks[name] = False
+            errors[name] = type(exc).__name__ + ": " + str(exc)[:180]
+
+    try:
+        from modules.master_feature_registry import feature_count
+        registry_count = feature_count()
+    except Exception:
+        registry_count = 0
+
+    try:
+        from modules.master_control_brain import control_status
+        control = control_status()
+    except Exception as exc:
+        control = {"error": type(exc).__name__ + ": " + str(exc)[:180]}
+
+    return {
+        "core": "JARVIS MAIN CORE",
+        "integration": "ANDROID_APP_ENTRYPOINT",
+        "module_checks": checks,
+        "registry_feature_count": registry_count,
+        "control": control,
+        "errors": errors,
+    }
+
+
+def process_command(command):
+    """Route app text and voice commands through the same Main Brain entry."""
+    command = str(command or "").strip()
+    if not command:
+        return {"status": "INVALID_INPUT", "answer": "கட்டளை கிடைக்கவில்லை."}
+
+    _audit("command_received", {"length": len(command)})
+    try:
+        from modules.master_brain import execute_voice_command
+        result = execute_voice_command(command)
+        if not isinstance(result, dict):
+            result = {"status": "SUCCESS", "answer": str(result)}
+        _audit("command_completed", {
+            "status": result.get("status", "UNKNOWN"),
+            "route": result.get("route", {}),
+        })
+        return result
+    except Exception as exc:
+        _audit("command_failed", {"error": type(exc).__name__})
+        return {
+            "status": "EXECUTION_ERROR",
+            "answer": "JARVIS Main Core பிழை: "
+                      + type(exc).__name__ + ": " + str(exc)[:200],
+        }
+
+
+def answer_text(question):
+    """Chat adapter used by the app UI; shares the Main Core command path."""
+    result = process_command(question)
+    return str(result.get("answer") or result.get("message")
+               or result.get("error") or "JARVIS பதில் கிடைக்கவில்லை.")

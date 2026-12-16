@@ -69,7 +69,7 @@ class JARVIS(App):
             size_hint_y=None, height=dp(58), spacing=dp(8)
         )
         brand = Label(
-            text="[b]JARVIS[/b]\n[ size=10sp ] PERSONAL AI ASSISTANT",
+            text="[b]JARVIS[/b]\n[size=10sp]PERSONAL AI ASSISTANT[/size]",
             markup=True, font_name=FONT_NAME, font_size="23sp",
             color=(0.92, 0.97, 1, 1), halign="left"
         )
@@ -344,7 +344,34 @@ class JARVIS(App):
             self.show_error("குரல் தெளிவாக கிடைக்கவில்லை.")
             return
         self.add_message("நீங்கள்", command, "user")
-        self.start_chat(command)
+        self.start_voice_command(command)
+
+    def start_voice_command(self, command):
+        self.busy = True
+        self.status.text = "JARVIS கட்டளையைப் புரிந்துகொள்கிறது..."
+        self.listen_button.disabled = True
+        self.send_button.disabled = True
+        threading.Thread(
+            target=self.run_master, args=(command,), daemon=True
+        ).start()
+
+    def run_master(self, command):
+        try:
+            from modules.master_brain import execute_voice_command
+            result = execute_voice_command(command)
+            answer = result.get(
+                "answer", result.get("message", "பதில் கிடைக்கவில்லை.")
+            )
+            if result.get("status") == "EXECUTION_ERROR":
+                answer = "செயல்படுத்த முடியவில்லை. " + str(
+                    result.get("error", "")
+                )
+        except Exception as exc:
+            answer = (
+                "Master Brain பிழை: " + type(exc).__name__ + ": "
+                + str(exc)[:200]
+            )
+        Clock.schedule_once(lambda dt: self.show_response(answer), 0)
 
     def show_response(self, answer):
         self.busy = False

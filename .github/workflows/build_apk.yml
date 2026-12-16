@@ -51,7 +51,7 @@ jobs:
         run: |
           mkdir -p android_app/assets/fonts
           curl --fail --location --retry 3 \
-            "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanstamil/NotoSansTamil%5Bwght%5D.ttf" \
+            "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanstamil/NotoSansTamil%5Bwdth%2Cwght%5D.ttf" \
             --output android_app/assets/fonts/NotoSansTamil.ttf
           test -s android_app/assets/fonts/NotoSansTamil.ttf
           echo "PASS: Tamil font downloaded"

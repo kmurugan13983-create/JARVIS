@@ -106,7 +106,27 @@ def process_command(command):
 
 
 def answer_text(question):
-    """Chat adapter used by the app UI; shares the Main Core command path."""
+    """Use packaged local knowledge before the existing Main Core command route."""
+    question = str(question or "").strip()
+    if not question:
+        return "சார், உங்கள் கேள்வியைச் சொல்லுங்கள்."
+
+    # Local Knowledge must be checked by the text-chat path first.
+    # This is deliberately local-only: do not call AI or Internet Search here.
+    try:
+        from modules.master_knowledge_engine import local_answer
+        local = local_answer(question)
+        if local:
+            answer, source, confidence = local
+            return (
+                str(answer)
+                + "\\n\\n[Knowledge Source: " + str(source)
+                + " | Confidence: " + str(confidence) + "]"
+            )
+    except Exception as exc:
+        _audit("local_knowledge_error", {"error": type(exc).__name__})
+
+    # Preserve the existing Main Core behavior when local knowledge has no match.
     result = process_command(question)
     return str(result.get("answer") or result.get("message")
                or result.get("error") or "JARVIS பதில் கிடைக்கவில்லை.")
